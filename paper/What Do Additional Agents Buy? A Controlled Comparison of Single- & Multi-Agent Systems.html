@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>额外智能体买到了什么？— 单智能体系统与多智能体系统的受控比较</title>
+<style>
+  :root{
+    --bg:#faf8f4;
+    --paper:#ffffff;
+    --ink:#1c2228;
+    --ink-soft:#414a52;
+    --ink-mute:#7d858d;
+    --line:#e4dfd6;
+    --line-strong:#cfc8ba;
+    --accent:#0e4a6b;
+    --accent-soft:#e9f1f6;
+    --warm:#a8451a;
+    --warm-soft:rgba(168,69,26,.06);
+    --pos:#a8451a;
+    --neg:#12656b;
+    --serif:"Noto Serif SC","Source Han Serif SC","Songti SC","STSong",Georgia,"Times New Roman",serif;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Roboto,sans-serif;
+  }
+
+  *{box-sizing:border-box;}
+
+  html{scroll-behavior:smooth;scroll-padding-top:28px;}
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--serif);
+    font-size:16.5px;
+    line-height:1.95;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    background:
+      radial-gradient(1200px 400px at 15% -10%, rgba(35,110,150,.55), transparent 60%),
+      linear-gradient(160deg,#12303f 0%,#0b2230 55%,#0a1b26 100%);
+    color:#f3f1ec;
+    padding:76px 28px 64px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::after{
+    content:"";
+    position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+  }
+  .hero-inner{max-width:900px;margin:0 auto;}
+  .kicker{
+    font-family:var(--sans);
+    font-size:.76rem;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:rgba(240,238,232,.62);
+    margin-bottom:22px;
+  }
+  .hero h1{
+    font-size:clamp(1.9rem,4.4vw,2.9rem);
+    line-height:1.32;
+    margin:0 0 .35em;
+    font-weight:700;
+    letter-spacing:.01em;
+  }
+  .hero .subtitle{
+    font-size:clamp(1.05rem,2.1vw,1.3rem);
+    color:#cfdde6;
+    margin:0 0 1.4em;
+    font-weight:400;
+  }
+  .hero .orig-title{
+    font-family:var(--sans);
+    font-size:.86rem;
+    line-height:1.7;
+    color:rgba(230,238,244,.58);
+    max-width:760px;
+    margin:0 0 30px;
+    padding-left:14px;
+    border-left:2px solid rgba(255,255,255,.22);
+  }
+  .authors{
+    list-style:none;padding:0;margin:0 0 10px;
+    font-family:var(--sans);
+    font-size:.92rem;
+    color:#e6eef3;
+    line-height:2;
+  }
+  .authors .sup{
+    font-size:.72em;
+    color:rgba(230,238,243,.55);
+    vertical-align:super;
+  }
+  .affils{
+    font-family:var(--sans);
+    font-size:.82rem;
+    color:rgba(220,232,240,.62);
+    line-height:1.9;
+  }
+  .hero-tags{
+    display:flex;flex-wrap:wrap;gap:9px;margin-top:28px;
+  }
+  .tag{
+    font-family:var(--sans);
+    font-size:.72rem;
+    letter-spacing:.06em;
+    padding:5px 12px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.22);
+    color:rgba(238,244,248,.82);
+    background:rgba(255,255,255,.05);
+  }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    max-width:1180px;
+    margin:0 auto;
+    padding:60px 28px 100px;
+    display:grid;
+    grid-template-columns:186px minmax(0,780px);
+    gap:64px;
+    justify-content:center;
+    align-items:start;
+  }
+
+  /* ---------- TOC ---------- */
+  .toc{
+    position:sticky;
+    top:34px;
+    font-family:var(--sans);
+  }
+  .toc h4{
+    font-size:.72rem;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--ink-mute);
+    margin:0 0 14px;
+    font-weight:600;
+  }
+  .toc ul{list-style:none;margin:0;padding:0;}
+  .toc li{margin:0 0 2px;}
+  .toc a{
+    display:block;
+    padding:6px 0 6px 14px;
+    border-left:2px solid var(--line);
+    color:var(--ink-soft);
+    text-decoration:none;
+    font-size:.83rem;
+    line-height:1.55;
+    transition:color .18s,border-color .18s,background .18s;
+  }
+  .toc a:hover{color:var(--accent);border-left-color:var(--line-strong);}
+  .toc a.active{color:var(--accent);border-left-color:var(--accent);font-weight:600;background:linear-gradient(90deg,var(--accent-soft),transparent);}
+
+  /* ---------- Content ---------- */
+  main{min-width:0;}
+
+  .abstract{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:30px 34px;
+    box-shadow:0 1px 2px rgba(28,34,40,.03);
+    margin-bottom:52px;
+  }
+  .abstract .label{
+    font-family:var(--sans);
+    font-size:.7rem;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--warm);
+    font-weight:700;
+    display:block;
+    margin-bottom:14px;
+  }
+  .abstract p{margin:0;color:var(--ink-soft);font-size:.99rem;line-height:1.95;}
+  .abstract p + p{margin-top:.9em;}
+
+  h2{
+    font-size:1.5rem;
+    line-height:1.45;
+    margin:3.4rem 0 1.3rem;
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    gap:.75rem;
+  }
+  h2:first-of-type{margin-top:0;}
+  .h2num{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:1.85rem;height:1.85rem;
+    flex:0 0 1.85rem;
+    border-radius:50%;
+    background:var(--accent);
+    color:#fff;
+    font-family:var(--sans);
+    font-size:.88rem;
+    font-weight:600;
+    line-height:1;
+  }
+  h3{
+    font-size:1.06rem;
+    margin:2.2rem 0 .8rem;
+    color:var(--accent);
+    font-weight:700;
+    position:relative;
+    padding-left:16px;
+  }
+  h3::before{
+    content:"";
+    position:absolute;
+    left:0;top:.42em;
+    width:6px;height:6px;
+    background:var(--warm);
+    border-radius:1px;
+    transform:rotate(45deg);
+  }
+
+  p{margin:0 0 1.15em;}
+  p:last-child{margin-bottom:0;}
+
+  .callout{
+    border-left:3px solid var(--warm);
+    background:linear-gradient(90deg,var(--warm-soft),rgba(168,69,26,0));
+    padding:16px 22px;
+    margin:1.7rem 0;
+    border-radius:0 6px 6px 0;
+  }
+  .callout p{margin:0;font-size:.97rem;color:var(--ink-soft);}
+
+  /* Question cards */
+  .qlist{list-style:none;counter-reset:q;padding:0;margin:1.6rem 0 1.9rem;}
+  .qlist li{
+    counter-increment:q;
+    position:relative;
+    padding:18px 22px 18px 58px;
+    margin-bottom:14px;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+  }
+  .qlist li::before{
+    content:counter(q);
+    position:absolute;
+    left:20px;top:17px;
+    width:24px;height:24px;
+    border-radius:50%;
+    background:var(--accent-soft);
+    color:var(--accent);
+    font-family:var(--sans);
+    font-size:.78rem;
+    font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    line-height:1;
+  }
+  .qlist .q{display:block;font-weight:700;color:var(--ink);margin-bottom:4px;}
+  .qlist .a{display:block;color:var(--ink-soft);font-size:.95rem;line-height:1.9;}
+
+  /* Figure card */
+  .fig-card{
+    margin:2rem 0;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .fig-head{
+    font-family:var(--sans);
+    font-size:.78rem;
+    padding:12px 20px;
+    background:#f3f0ea;
+    border-bottom:1px solid var(--line);
+    color:var(--ink-soft);
+    letter-spacing:.04em;
+  }
+  .fig-head b{color:var(--accent);font-weight:700;margin-right:8px;}
+  .fig-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:0;
+  }
+  .fig-grid > div{
+    padding:18px 20px;
+    border-right:1px solid var(--line);
+  }
+  .fig-grid > div:last-child{border-right:none;}
+  .fig-grid h5{
+    font-family:var(--sans);
+    font-size:.78rem;
+    margin:0 0 8px;
+    color:var(--warm);
+    font-weight:700;
+    letter-spacing:.02em;
+  }
+  .fig-grid p{
+    font-size:.85rem;
+    line-height:1.8;
+    color:var(--ink-soft);
+    margin:0;
+  }
+
+  /* Tables */
+  .table-fig{margin:2.2rem 0;}
+  .tcap{
+    font-family:var(--sans);
+    font-size:.8rem;
+    color:var(--ink-soft);
+    margin-bottom:10px;
+    line-height:1.7;
+  }
+  .tcap b{color:var(--accent);font-weight:700;margin-right:8px;}
+  .table-scroll{
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+  }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-family:var(--sans);
+    font-size:.8rem;
+    font-variant-numeric:tabular-nums;
+    line-height:1.5;
+    min-width:560px;
+  }
+  thead th{
+    text-align:left;
+    padding:10px 12px;
+    font-weight:700;
+    font-size:.76rem;
+    letter-spacing:.03em;
+    color:var(--ink);
+    white-space:nowrap;
+    border-bottom:1px solid var(--ink);
+  }
+  thead tr{border-top:2px solid var(--ink);}
+  tbody td{
+    padding:9px 12px;
+    border-bottom:1px solid var(--line);
+    vertical-align:top;
+    color:var(--ink-soft);
+  }
+  tbody tr:last-child td{border-bottom:2px solid var(--ink);}
+  td.bench{font-weight:600;color:var(--ink);white-space:nowrap;}
+  td.model{white-space:nowrap;}
+  td.num{text-align:right;white-space:nowrap;}
+  th.num{text-align:right;}
+  .d{font-weight:700;color:var(--ink);}
+  .ci{
+    display:block;
+    font-size:.7rem;
+    color:var(--ink-mute);
+    font-weight:400;
+    letter-spacing:.01em;
+    margin-top:1px;
+  }
+  .pos{color:var(--pos);}
+  .neg{color:var(--neg);}
+  tr.section-row td{
+    background:#f3f0ea;
+    font-weight:700;
+    font-size:.74rem;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--accent);
+    padding:9px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  .tnote{
+    font-family:var(--sans);
+    font-size:.72rem;
+    color:var(--ink-mute);
+    line-height:1.75;
+    margin:10px 0 0;
+  }
+
+  /* Design list */
+  .design-list{list-style:none;padding:0;margin:1.6rem 0;}
+  .design-list li{
+    position:relative;
+    padding:16px 20px 16px 20px;
+    margin-bottom:12px;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-left:3px solid var(--accent);
+    border-radius:0 4px 4px 0;
+  }
+  .design-list .dname{
+    font-weight:700;
+    color:var(--ink);
+    font-size:.97rem;
+  }
+  .design-list .dbadge{
+    display:inline-block;
+    font-family:var(--sans);
+    font-size:.68rem;
+    letter-spacing:.05em;
+    padding:2px 9px;
+    margin-left:10px;
+    border-radius:999px;
+    background:var(--accent-soft);
+    color:var(--accent);
+    font-weight:600;
+    vertical-align:middle;
+  }
+  .design-list p{
+    font-size:.93rem;
+    color:var(--ink-soft);
+    margin:8px 0 0;
+    line-height:1.85;
+  }
+
+  /* Takeaways */
+  .takeaways{
+    margin-top:64px;
+    padding-top:44px;
+    border-top:2px solid var(--ink);
+  }
+  .takeaways h2{margin-top:0;}
+  .takeaways .lead{
+    color:var(--ink-soft);
+    font-size:.98rem;
+    margin-bottom:2rem;
+  }
+  .tk{
+    display:grid;
+    grid-template-columns:56px 1fr;
+    gap:6px 16px;
+    padding:22px 0;
+    border-bottom:1px solid var(--line);
+  }
+  .tk:last-of-type{border-bottom:none;}
+  .tk .n{
+    font-family:var(--serif);
+    font-size:1.9rem;
+    line-height:1;
+    color:var(--line-strong);
+    font-weight:700;
+    padding-top:2px;
+  }
+  .tk h4{
+    margin:0 0 6px;
+    font-size:1.02rem;
+    font-weight:700;
+    color:var(--ink);
+    line-height:1.55;
+  }
+  .tk p{
+    margin:0;
+    font-size:.94rem;
+    color:var(--ink-soft);
+    line-height:1.9;
+  }
+
+  .footnote-box{
+    margin-top:56px;
+    padding:20px 24px;
+    background:#f3f0ea;
+    border-radius:4px;
+    font-family:var(--sans);
+    font-size:.78rem;
+    color:var(--ink-mute);
+    line-height:1.85;
+  }
+  .footnote-box b{color:var(--ink-soft);font-weight:600;}
+
+  footer{
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 28px 70px;
+    font-family:var(--sans);
+    font-size:.76rem;
+    color:var(--ink-mute);
+    line-height:1.9;
+    text-align:center;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 960px){
+    .layout{
+      grid-template-columns:1fr;
+      gap:34px;
+      padding:44px 22px 80px;
+    }
+    .toc{
+      position:static;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    .toc h4{display:none;}
+    .toc ul{
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+    .toc li{margin:0;}
+    .toc a{
+      border-left:none;
+      border:1px solid var(--line);
+      border-radius:999px;
+      padding:6px 14px;
+      background:var(--paper);
+      font-size:.78rem;
+    }
+    .toc a.active{
+      background:var(--accent);
+      color:#fff;
+      border-color:var(--accent);
+    }
+    .fig-grid{grid-template-columns:1fr;}
+    .fig-grid > div{border-right:none;border-bottom:1px solid var(--line);}
+    .fig-grid > div:last-child{border-bottom:none;}
+    .abstract{padding:24px 22px;}
+    .tk{grid-template-columns:40px 1fr;gap:4px 12px;}
+    .tk .n{font-size:1.5rem;}
+  }
+
+  @media (max-width: 560px){
+    body{font-size:16px;line-height:1.9;}
+    .hero{padding:56px 22px 46px;}
+    h2{font-size:1.28rem;}
+    .qlist li{padding:16px 18px 16px 50px;}
+    .qlist li::before{left:16px;top:15px;}
+  }
+
+  @media print{
+    .hero{background:#fff;color:#000;padding:0 0 24px;}
+    .hero h1,.hero .subtitle{color:#000;}
+    .hero .kicker,.hero .orig-title,.hero .affils{color:#555;}
+    .toc{display:none;}
+    .layout{display:block;max-width:none;padding:0;}
+    body{background:#fff;font-size:11pt;}
+    .abstract,.fig-card,.qlist li,.design-list li{box-shadow:none;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="kicker">arXiv:2612.28759v1 [cs.AI] · 2026-12-17 · Google</div>
+    <h1>额外智能体买到了什么？</h1>
+    <p class="subtitle">单智能体系统与多智能体系统的受控比较</p>
+    <p class="orig-title">What Do Additional Agents Buy? A Controlled Comparison of Single- &amp; Multi-Agent Systems</p>
+
+    <ul class="authors">
+      <li>Max Ruiz Luyten<span class="sup">1,2,†</span> · Rahul Duggal<span class="sup">2</span> · Tomas Pfister<span class="sup">2</span> · Mihaela van der Schaar<span class="sup">1</span> · Jinsung Yoon<span class="sup">2</span></li>
+    </ul>
+    <div class="affils">
+      <span class="sup">1</span> 剑桥大学　　<span class="sup">2</span> Google Cloud AI Research<br>
+      <span class="sup">†</span> 该工作完成于在 Google Cloud AI Research 实习期间。
+    </div>
+
+    <div class="hero-tags">
+      <span class="tag">论文翻译</span>
+      <span class="tag">第 1–7 页</span>
+      <span class="tag">SAS vs. MAS</span>
+      <span class="tag">测试时计算</span>
+      <span class="tag">上下文隔离</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <aside class="toc">
+    <h4>目录</h4>
+    <ul>
+      <li><a href="#abstract">摘要</a></li>
+      <li><a href="#s1">1 引言</a></li>
+      <li><a href="#fig1">图 1</a></li>
+      <li><a href="#s2">2 设置与定义</a></li>
+      <li><a href="#tab1">表 1 基准</a></li>
+      <li><a href="#s3">3 优化后 MAS 是否更强</a></li>
+      <li><a href="#tab2">表 2 优化 SAS 与 MAS</a></li>
+      <li><a href="#s4">4 分离上下文的作用</a></li>
+      <li><a href="#tab3">表 3 MAS 与单上下文</a></li>
+      <li><a href="#takeaways">核心观点</a></li>
+    </ul>
+  </aside>
+
+  <main>
+
+    <!-- ============ 摘要 ============ -->
+    <section class="abstract" id="abstract">
+      <span class="label">Abstract · 摘要</span>
+      <p>开发者应该优化单智能体系统（SAS），还是构建多智能体系统（MAS）？直觉上，额外智能体通过专门化工作流和独立上下文窗口，应该能通过扩展测试时计算、拆分子任务、避免上下文污染来提升性能；本文追问：在现代骨干模型上，一个经过优化的 SAS 能否匹配这些收益？</p>
+      <p>我们在推理、业务自动化、文档研究和软件工程任务上比较优化后的 SAS 与 MAS，使用 Claude Sonnet 4.6 和 5、Gemini 3.8 Flash、Qwen3-235B。在使用最新模型（Sonnet 5 和 Gemini 3.8 Flash）时，SAS 在所有基准上匹配或击败每一个 MAS，通常成本更低（最多便宜 3 倍），中位延迟最多低 3 倍。事实上，当优化器既可以构建 SAS 也可以构建 MAS 时，它会探索两者，但通常返回 SAS，因为 SAS 候选得分最好。更一般地，在这些模型上，只要 SAS 使用相同的测试时计算，没有任何 MAS 能超过把同一工作流放在一个上下文中运行。在 SWE-bench Lite、WideSearch、ADRS 和 SkyDiscover 上，我们的 SAS 也匹配或击败人类设计的已发表 MAS，包括近期报告最先进或专家级结果的系统。在所有设置中，MAS 只有在更旧或更弱的骨干模型 Sonnet 4.6 和 Qwen3-235B 上才超过最佳 SAS；在那里，新的子代理上下文抵消了长轨迹中的早停或精度平台。结果支持一个实用默认：先优化 SAS，只有当受控比较显示额外智能体有帮助时，才添加智能体。</p>
+    </section>
+
+    <!-- ============ 1 引言 ============ -->
+    <h2 id="s1"><span class="h2num">1</span>引言</h2>
+
+    <p>由 LLM 智能体组成的团队，通常称为多智能体系统（MAS），是困难任务的一种常见设计（Zhang et al., 2024; Parmar et al., 2025; Chen et al., 2025; Meng et al., 2026），以至于已经提出了多种自动优化它们的方法（Zhang et al., 2025b; Yuan et al., 2026）。在这类系统中，智能体承担专门角色、互相检查工作、并行探索路径、拆分更大任务（Wu et al., 2024; Hong et al., 2024; Du et al., 2024; Anthropic, 2025）。</p>
+
+    <p>但单智能体系统（SAS）也可以规划、使用工具并修订答案，且有证据表明一个模型可以在一个上下文内扮演多个角色（Wang et al., 2024）；此外，优化 SAS 可以显著提升其性能（Agrawal et al., 2026; Park et al., 2026）。显然，优化后的 MAS 应该击败弱 SAS，但它是否也能击败<strong>优化后的 SAS</strong>？</p>
+
+    <p>更具体地说，我们追问：当 MAS 和 SAS 获得可比优化努力时，额外智能体究竟提供了什么（图 1）。先前工作将 MAS 收益归因于：专门角色的更好工作流、智能体互相检查（Hong et al., 2024; Du et al., 2024）；更多计算（Anthropic, 2025）；独立尝试后聚合答案（Wang et al., 2025; Choi et al., 2025）；以及为大型任务的每个部分提供新上下文窗口（Zhang et al., 2024; Anthropic, 2025）。这些都不显然需要分离的智能体，尤其当 SAS 获得更复杂工具和行为时；我们也不应假设模型像人一样一定难以切换角色或暂时搁置先前尝试。原则上，在相同预算下，SAS 可以顺序扮演 MAS 的角色，花第二个尝试的预算进一步调查，并在任务超出上下文窗口时压缩早期轮次或保留可检索笔记。</p>
+
+    <p>在受控设置中，我们首先在三个基准上比较已发表的 SAS 和 MAS 优化器：BBEH（Kazemi et al., 2025）、AutomationBench（Shepard and Salimans, 2026）和 BrowseComp-Plus（Chen et al., 2026b）。我们还在 BrowseComp-Plus 和 SWE-bench Lite 上比较手工设计系统（Jimenez et al., 2024; Badertdinov et al., 2025），覆盖 Claude Sonnet 4.6 和 5、Gemini 3.8 Flash、Qwen3-235B。最后，我们在 SWE-bench Lite（Phan et al., 2025）、WideSearch（Wong et al., 2025）以及 ADRS 和 SkyDiscover 的系统研究和算法发现问题（Cheng et al., 2025; Liu et al., 2026a）上，与人类设计的已发表 MAS 做实际比较。总体回答三个问题：</p>
+
+    <ol class="qlist">
+      <li>
+        <span class="q">优化后的 MAS 是否击败优化后的 SAS？</span>
+        <span class="a">在新模型上不是。使用 Sonnet 5 和 Gemini 3.8 Flash，自动 MAS 并不优于最佳 SAS；当同一优化器可构建任一时，通常返回 SAS。类似地，在 BrowseComp-Plus 和 SWE-bench Lite 上，手工设计 SAS 匹配或优于匹配的 MAS，通常成本更低、中位延迟更低。贯穿比较，MAS 显著优于最佳 SAS 只发生在较旧的 Sonnet 4.6 和 Qwen3-235B 上（第 3–4 节）。</span>
+      </li>
+      <li>
+        <span class="q">分离上下文能做到什么单上下文做不到的事？</span>
+        <span class="a">在新模型上，我们没有发现分离上下文带来固有精度增益。将每个 MAS 工作流顺序放在一个上下文中运行，在 BrowseComp-Plus 之外匹配或击败 MAS；在 Sonnet 5 和 Gemini 3.8 Flash 上，匹配测试时计算可消除 BrowseComp-Plus 的剩余差距。分离上下文只在较旧或较弱骨干模型上、开放文档搜索中提高精度：新子代理上下文克服 Sonnet 4.6 的早停和 Qwen3-235B 的单上下文精度平台（第 4 节）。</span>
+      </li>
+      <li>
+        <span class="q">发现是否延伸到人类设计的已发表 MAS？</span>
+        <span class="a">是。在 SWE-bench Lite 上，优化 SAS 以三分之二成本超过 HyperAgent，一个成熟的人类设计编码 MAS（Phan et al., 2025）。在 WideSearch 上，带笔记本和压缩的 SAS 在前沿模型上以约三分之一成本匹配或优于 A-MapReduce，一个报告 SOTA 结果的近期 MAS（Chen et al., 2026a）。在四个 ADRS 和五个 SkyDiscover 问题上，SAS 也匹配或优于 ScientistOne 的发现系统（Meng et al., 2026）（第 5 节）。</span>
+      </li>
+    </ol>
+
+    <p>合起来，这些结果支持一个实用建议：<strong>在探索 MAS 之前先优化 SAS</strong>。SAS 更简单，通常在中位上更便宜、更快；在新模型上，我们实验中没有 MAS 显著优于最佳 SAS。</p>
+
+    <div class="callout">
+      <p>但这不是对 MAS 的全面反对。并行子代理可在某些任务上降低尾延迟（第 4.2 节），我们预计高度并行的 MAS 设计会带来显著延迟改进，即使每 token 性能相当或更低。异构设计是另一个问题：我们的混合能力 MAS——前沿协调者配更便宜子代理——用大量 BrowseComp-Plus 精度换取更低成本（第 4.2 节），但异构 MAS 或带逐调用模型路由的 SAS 仍可能在精度—成本 Pareto 前沿上达到新点（Chen et al., 2024b; Ong et al., 2025）。</p>
+    </div>
+
+    <!-- ============ 图 1 ============ -->
+    <figure class="fig-card" id="fig1">
+      <div class="fig-head"><b>图 1</b>额外智能体买到了什么，以及我们如何测试</div>
+      <div class="fig-grid">
+        <div>
+          <h5>(a) 添加智能体时改变什么</h5>
+          <p><strong>SAS：</strong>一个上下文，搜索、检查并修订。<br>
+             <strong>独立尝试：</strong>分别回答，然后选择。<br>
+             <strong>通信 MAS：</strong>交换证据并综合。</p>
+        </div>
+        <div>
+          <h5>(b) 优化发现了什么？</h5>
+          <p>点表示完整候选系统。SAS-only 与 MAS-permitted 从同一初始智能体出发，分别探索候选系统，并在验证集上选择。</p>
+        </div>
+        <div>
+          <h5>(c) 优化后的 MAS 得分更高吗？</h5>
+          <p>最佳 MAS 减最佳 SAS，单位为点。横轴左侧表示 SAS 更好，右侧表示 MAS 更好。基准包括 AutomationBench、BBEH、BrowseComp-Plus、SWE-bench Lite，以及已发表 MAS 的 WideSearch、ADRS。</p>
+        </div>
+      </div>
+    </figure>
+
+    <!-- ============ 2 设置与定义 ============ -->
+    <h2 id="s2"><span class="h2num">2</span>设置与定义</h2>
+
+    <h3>2.1 单智能体系统、多智能体系统与优化</h3>
+
+    <p>我们称<strong>上下文</strong>为一个模型实例在处理任务时条件化依赖的消息、工具调用和工具结果序列。<strong>单智能体系统（SAS）</strong>从一个上下文产生答案，因此每次模型调用都看到该上下文的所有先前步骤或其摘要。它可以进行任意数量的模型和工具调用，包含扮演多个角色的指令（Wang et al., 2024），修订自己的答案（Madaan et al., 2023），并通过用摘要替换早期轮次来压缩上下文。</p>
+
+    <p><strong>多智能体系统（MAS）</strong>从两个或更多分别启动的上下文产生答案，因此每个智能体只看到自己的上下文和其他智能体发给它的内容（Wu et al., 2024; Anthropic, 2025）。在<strong>通信 MAS</strong>中，智能体在工作时交换消息，如角色型 MAS 和辩论（Hong et al., 2024; Du et al., 2024）。<strong>独立尝试 MAS</strong>分别运行智能体，通过选择器或投票合并答案，如自一致性和重复采样（Wang et al., 2023; Brown et al., 2024）。</p>
+
+    <p>我们称<strong>优化</strong>为在开发任务上提出、评估和选择系统（SAS 或 MAS）。已发表优化器通过编辑提示和代码、添加或移除子代理、修改 MAS 工作流来自动完成（Agrawal et al., 2026; Park et al., 2026; Zhang et al., 2025b; Yuan et al., 2026）；手工设计系统则在相同开发任务上迭代改进，不查看测试任务。实践中，为构建 MAS 设计的优化器（Zhang et al., 2025b; Yuan et al., 2026）可能产生单上下文系统，因此我们按实际运行的上下文分类，而不是按优化器是否能探索 MAS 分类。为确保公平比较，每个实验给所有优化器相同开发任务和优化预算（附录 A.1 和 A.3）。</p>
+
+    <h3>2.2 基准与测试任务</h3>
+
+    <p>基准选择遵循近期 MAS 工作，聚焦新模型仍有提升空间的基准（Hu et al., 2026）（表 1）。BBEH（BIG-Bench Extra Hard）测试无工具推理，覆盖 23 个任务家族（Kazemi et al., 2025）；近期 MAS 优化器 EvoMAS 也报告其结果（Hu et al., 2026）。AutomationBench 要求智能体通过 API 在 CRM、邮件、日历等应用中执行业务任务，并评分应用最终状态（Shepard and Salimans, 2026）。它较新且远未饱和，因此我们用它替代 WorkBench——EvoMAS 和近期 MAS 扩展研究使用的工具使用基准（Hu et al., 2026; Kim et al., 2026）。BrowseComp-Plus 要求智能体在固定文档语料中找证据，答案由模型裁判评分（Chen et al., 2026b）。文档研究是 MAS 的典型场景（Anthropic, 2025; Kim et al., 2026），同一扩展研究也使用该基准（Kim et al., 2026）。SWE-bench Lite 测试全部 300 个测试实例、12 个 Python 仓库的仓库级软件工程（Jimenez et al., 2024）。由于官方开发划分只有 23 个实例，我们从 SWE-rebench 抽取额外开发实例（Badertdinov et al., 2025），只在 SWE-bench Lite 的 300 个测试实例上评估。</p>
+
+    <!-- ============ 表 1 ============ -->
+    <figure class="table-fig" id="tab1">
+      <figcaption class="tcap"><b>表 1</b>基准与实验。条目给出报告各实验的章节；– 表示未运行该组合。详情见附录 A.2–A.3。</figcaption>
+      <div class="table-scroll">
+        <table style="min-width:480px;">
+          <thead>
+            <tr>
+              <th>基准</th>
+              <th>自动优化器</th>
+              <th>手工设计 SAS vs MAS</th>
+              <th>单上下文版本</th>
+              <th>计算扩展</th>
+              <th>已发表 MAS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td class="bench">BBEH</td><td>§3.2</td><td>–</td><td>§4.1</td><td>–</td><td>–</td></tr>
+            <tr><td class="bench">AutomationBench</td><td>§3.2</td><td>–</td><td>§4.1</td><td>–</td><td>–</td></tr>
+            <tr><td class="bench">BrowseComp-Plus</td><td>§3.2</td><td>§3.2</td><td>§4.1</td><td>§4.2</td><td>–</td></tr>
+            <tr><td class="bench">SWE-bench Lite</td><td>–</td><td>§3.2</td><td>§4.1, §5</td><td>§4.2</td><td>§5</td></tr>
+            <tr><td class="bench">WideSearch</td><td>–</td><td>–</td><td>§4.1, §5</td><td>–</td><td>§5</td></tr>
+            <tr><td class="bench">ADRS &amp; SkyDiscover</td><td>–</td><td>–</td><td>–</td><td>–</td><td>§5</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </figure>
+
+    <p>我们还纳入两个更长时程设置，配有近期已发表 MAS。<strong>WideSearch</strong> 评估从大量网页事实构建的表格（Wong et al., 2025）；四个系统研究问题（<strong>ADRS</strong>）加五个数学和信号处理问题（<strong>SkyDiscover</strong>）测试智能体改进程序以对照固定指标的效果（Cheng et al., 2025; Liu et al., 2026a）。这些任务太长、对自动优化器迭代评估太贵。因此我们用手工构建 SAS 对比为其构建的已发表 MAS：A-MapReduce（Chen et al., 2026a）和 ScientistOne 的发现系统（Meng et al., 2026）（第 5 节）。在 SWE-bench Lite 上，我们同样将优化 SAS 对比 HyperAgent，一个人类设计的四角色编码 MAS（Phan et al., 2025）。</p>
+
+    <p>在每个基准上，<strong>起始智能体</strong> S<sub>0</sub> 是基于该基准基线和提示的 SAS，其分数与每个优化系统一起报告（附录 A.4）。实验覆盖 Gemini 3.8 Flash 和 Claude Sonnet 5，以及较旧一代 Sonnet 4.6 和较弱开源权重模型 Qwen3-235B，以检验模型能力如何塑造比较。ScientistOne 评估在其已发表骨干 Gemini 3.1 Pro 上运行，第 4.2 节混合能力测试配 Sonnet 5 与 Claude Haiku 4.5（附录 A.3）。任何优化前，我们将每个实验任务分为<strong>训练任务</strong>（优化器修订候选系统）、<strong>验证任务</strong>（选择各方法返回的系统）和<strong>测试任务</strong>（Dwork et al., 2015）。划分随机但在 BBEH 任务家族和 AutomationBench 领域间平衡（附录 A.2）。</p>
+
+    <p>我们通过同一测试任务上的配对差异比较两个系统：MAS 分数减 SAS 分数，单位为百分点；正值偏向 MAS。配对抵消任务难度差异，因此差异区间比两个分数的区间更精确。方括号为 95% 置信区间。结果表在 Holm 校正后对显著偏向 SAS 或 MAS 的 MAS−SAS 差异着色（附录 B）。</p>
+
+    <!-- ============ 3 ============ -->
+    <h2 id="s3"><span class="h2num">3</span>优化后的 MAS 是否击败优化后的 SAS？</h2>
+
+    <h3>3.1 优化器与选择</h3>
+
+    <p>我们分三步测试自动优化，逐步把添加智能体的效果与优化器差异隔离开（附录 A.1）。第一，<strong>优化器调查</strong>在共享优化预算下比较已发表 SAS 和 MAS 优化器。两种优化 SAS 从 S<sub>0</sub> 出发：GEPA 修订指令（Agrawal et al., 2026），AutoSaddler 修订代码和提示（Park et al., 2026）；AFlow（Zhang et al., 2025b）和 FlowBank（Yuan et al., 2026）从自身模板搜索 MAS 工作流。我们还加入一个代码编辑 GEPA 变体，编辑代码和提示，并分为允许构建 MAS（MAS-permitted）或不允许（SAS-only）。从返回系统（包括 SAS 池中的 S<sub>0</sub>）中，我们比较验证赢家：选中的 SAS 和选中的 MAS。</p>
+
+    <p>由于优化器模板和搜索算子不同，另有两个设计固定优化器及其起点，只改变搜索可构建什么。第二，从每个基准上最强 SAS（种子智能体）出发，在 MAS-permitted 和 SAS-only 策略下重复运行代码编辑 GEPA，测试在优化 SAS 之上允许额外智能体是否有帮助。第三，从 S<sub>0</sub> 出发，在 MAS-required（只保留 MAS 候选）与 SAS-only 下各运行 AutoSaddler 三次，测试同一优化器下两类搜索如何比较。Sonnet 5 为 SAS 和 MAS 搜索提出候选编辑，保持两侧提案质量固定（附录 C.4 用 Sonnet 4.6 复现）。</p>
+
+    <h3>3.2 结果</h3>
+
+    <p><strong>优化器调查。</strong>使用 Sonnet 5 和 Gemini 3.8 Flash，选中的 MAS 显著优于选中的 SAS 只在 AutomationBench + Gemini 3.8 Flash（表 2 上），其中该 SAS 过拟合验证，甚至落后于 S<sub>0</sub>；而 FlowBank 自身工作流放在一个上下文中运行——它本身是 SAS——匹配 MAS（55.5% 对 56.0%；附录 C.1）。在 AutomationBench + Sonnet 5 和 BrowseComp-Plus + Sonnet 5 上，两者在噪声内打平；在 BBEH 上 SAS 在两个模型上都显著更高（附录 C.1）。检查发现，BBEH 的 SAS 领先来自 AutoSaddler 发现的一条提升某个任务家族的提示指令，而不是单上下文本身优越（附录 C.2）。顺序子代理交接还使选中的 MAS 中位慢 1.2–2.7 倍，成本高至 2.5 倍，因此惩罚成本或延迟仍偏向 SAS（附录 G）。</p>
+
+    <p><strong>受控搜索。</strong>当允许构建 MAS 时，MAS-permitted GEPA 会探索它们，但 MAS 很少在验证中获胜。在 BBEH 上，其候选中 35.0% 是 MAS，但 24 次搜索只有 1 次返回 MAS；BrowseComp-Plus 上 28 次搜索也只有 1 次返回 MAS。因此，在 Sonnet 5 和 Gemini 3.8 Flash 上平均，允许 MAS 不改变返回系统的期望测试分数（BBEH −0.1 点，BrowseComp-Plus +0.3 点；附录 C.3 表 11）。</p>
+
+    <p><strong>Sonnet 4.6 的例外。</strong>除 AutomationBench + Gemini 3.8 Flash 外，在自动优化系统比较中，MAS 显著优于其 SAS 对应物只在较旧的 Sonnet 4.6 上。BrowseComp-Plus 调查中，选中 MAS 领先 4.1 点，因为 SAS 优化器原样返回 S<sub>0</sub>，而分离子代理上下文按设计使用更多搜索预算（表 2；第 4 节）。类似地，当 AutoSaddler 在 BBEH 上被迫构建 MAS 时，它只在 Sonnet 4.6 上击败 SAS-only 变体（+4.5 到 +7.3 点；表 12）。获胜 MAS 的增益来自一个审查者智能体，它只是修复格式错误的最终答案。把同一工作流放在一个上下文中运行，匹配或击败 MAS（附录 C.4），表明分离上下文不是增益原因。</p>
+
+    <p><strong>手工设计系统。</strong>在约 100 个验证任务上从许多候选中选择可能过拟合，例如 AutomationBench + Gemini 3.8 Flash 和 BrowseComp-Plus + Sonnet 5。为测试自动搜索是否漏掉更强多智能体设计，我们在 BrowseComp-Plus 和 SWE-bench Lite 上以可比预算手工设计 SAS 和 MAS（表 2 下）。在 BrowseComp-Plus 上，一个并行研究 MAS 派发并发子代理，在 Sonnet 5 上击败未优化的 S<sub>0</sub>（附录 C.5），说明将工程化 MAS 与普通 S<sub>0</sub> 比较会夸大多个智能体的固有收益。一旦经过优化，SAS 在 Claude Sonnet 4.6 和 5 上匹配 MAS，并在 Gemini 3.8 Flash 上显著击败它（附录 C.5）。</p>
+
+    <p>同样模式在 SWE-bench Lite 上成立，我们的 MAS 将仓库定位和故障说明与补丁编辑分开（附录 C.5）。在 Gemini 3.8 Flash 上，MAS 在 SAS 优化前比 S<sub>0</sub> 高 5.8 点。但匹配的 SAS 优化将精度提高 8.8 点，使 SAS 领先 MAS（表 2 下）。在 Claude Sonnet 4.6 和 5 以及 Qwen3-235B 上，两侧优化对分数改变小得多。即便如此，SAS 在四个模型上以相同或更低成本、更低延迟匹配或领先 MAS（附录 G）。我们还测试启用子代理的 Claude Code，它也未能超过我们的 SAS，且成本更高（附录 C.5）。</p>
+
+    <!-- ============ 表 2 ============ -->
+    <figure class="table-fig" id="tab2">
+      <figcaption class="tcap"><b>表 2</b>优化后的 SAS 与 MAS。测试分数（%）：S<sub>0</sub>、优化 SAS、优化 MAS（最佳加粗，第二佳下划线），以及 MAS 减 SAS 点数（附录 A.2）。上：自动优化器调查；下：匹配优化预算下的手工设计系统。</figcaption>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>基准</th>
+              <th>模型</th>
+              <th class="num">S<sub>0</sub></th>
+              <th class="num">SAS</th>
+              <th class="num">MAS</th>
+              <th class="num">MAS − SAS（点）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="section-row"><td colspan="6">自动优化器调查</td></tr>
+
+            <tr>
+              <td class="bench" rowspan="3">AutomationBench</td>
+              <td class="model">Claude Sonnet 5</td>
+              <td class="num">26.8</td>
+              <td class="num"><span class="d">37.5</span></td>
+              <td class="num">33.2</td>
+              <td class="num"><span class="d neg">−4.3</span><span class="ci">[−8.0, −0.7]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Gemini 3.8 Flash</td>
+              <td class="num">48.5</td>
+              <td class="num">47.2</td>
+              <td class="num"><span class="d">56.0</span></td>
+              <td class="num"><span class="d pos">+8.8</span><span class="ci">[+5.2, +12.5]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Claude Sonnet 4.6</td>
+              <td class="num">23.8</td>
+              <td class="num"><span class="d">31.8</span></td>
+              <td class="num">26.0</td>
+              <td class="num"><span class="d neg">−5.8</span><span class="ci">[−9.2, −2.3]</span></td>
+            </tr>
+
+            <tr>
+              <td class="bench" rowspan="3">BBEH</td>
+              <td class="model">Claude Sonnet 5</td>
+              <td class="num">74.3</td>
+              <td class="num"><span class="d">77.7</span></td>
+              <td class="num">73.6</td>
+              <td class="num"><span class="d neg">−4.0</span><span class="ci">[−6.6, −1.4]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Gemini 3.8 Flash</td>
+              <td class="num">76.5</td>
+              <td class="num"><span class="d">82.0</span></td>
+              <td class="num">78.0</td>
+              <td class="num"><span class="d neg">−4.0</span><span class="ci">[−5.9, −2.1]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Claude Sonnet 4.6</td>
+              <td class="num">69.4</td>
+              <td class="num"><span class="d">76.0</span></td>
+              <td class="num">74.9</td>
+              <td class="num"><span class="d neg">−1.1</span><span class="ci">[−3.7, +1.5]</span></td>
+            </tr>
+
+            <tr>
+              <td class="bench" rowspan="3">BrowseComp-Plus</td>
+              <td class="model">Claude Sonnet 5</td>
+              <td class="num">69.3</td>
+              <td class="num">67.1</td>
+              <td class="num"><span class="d">68.4</span></td>
+              <td class="num"><span class="d pos">+1.3</span><span class="ci">[−1.0, +3.6]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Gemini 3.8 Flash</td>
+              <td class="num">80.1</td>
+              <td class="num"><span class="d">80.1</span></td>
+              <td class="num">–</td>
+              <td class="num">–</td>
+            </tr>
+            <tr>
+              <td class="model">Claude Sonnet 4.6</td>
+              <td class="num">66.1</td>
+              <td class="num">66.1</td>
+              <td class="num"><span class="d">70.2</span></td>
+              <td class="num"><span class="d pos">+4.1</span><span class="ci">[+2.1, +6.2]</span></td>
+            </tr>
+
+            <tr class="section-row"><td colspan="6">手工设计系统</td></tr>
+
+            <tr>
+              <td class="bench" rowspan="3">BrowseComp-Plus</td>
+              <td class="model">Claude Sonnet 5</td>
+              <td class="num">69.3</td>
+              <td class="num"><span class="d">79.0</span></td>
+              <td class="num">77.3</td>
+              <td class="num"><span class="d neg">−1.7</span><span class="ci">[−3.9, +0.4]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Gemini 3.8 Flash</td>
+              <td class="num">80.1</td>
+              <td class="num"><span class="d">86.1</span></td>
+              <td class="num">83.4</td>
+              <td class="num"><span class="d neg">−2.7</span><span class="ci">[−4.5, −0.9]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Claude Sonnet 4.6</td>
+              <td class="num">66.1</td>
+              <td class="num"><span class="d">75.0</span></td>
+              <td class="num">73.2</td>
+              <td class="num"><span class="d neg">−1.8</span><span class="ci">[−4.8, +1.1]</span></td>
+            </tr>
+
+            <tr>
+              <td class="bench" rowspan="4">SWE-bench Lite</td>
+              <td class="model">Claude Sonnet 5</td>
+              <td class="num">73.5</td>
+              <td class="num"><span class="d">74.3</span></td>
+              <td class="num">72.7</td>
+              <td class="num"><span class="d neg">−1.7</span><span class="ci">[−5.8, +1.4]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Gemini 3.8 Flash</td>
+              <td class="num">61.0</td>
+              <td class="num"><span class="d">69.8</span></td>
+              <td class="num">66.8</td>
+              <td class="num"><span class="d neg">−3.0</span><span class="ci">[−6.3, −1.3]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Claude Sonnet 4.6</td>
+              <td class="num">67.0</td>
+              <td class="num"><span class="d">66.8</span></td>
+              <td class="num">65.3</td>
+              <td class="num"><span class="d neg">−1.5</span><span class="ci">[−3.3, 0.0]</span></td>
+            </tr>
+            <tr>
+              <td class="model">Qwen3-235B</td>
+              <td class="num">29.8</td>
+              <td class="num"><span class="d">29.8</span></td>
+              <td class="num">28.7</td>
+              <td class="num"><span class="d neg">−1.2</span><span class="ci">[−4.3, +4.0]</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tnote">S<sub>0</sub> 赢得 SAS 验证（SAS = S<sub>0</sub>）的情形：BrowseComp-Plus 调查（Gemini 3.8 Flash、Sonnet 4.6）和 SWE-bench Lite（Qwen3-235B）；– 表示所有优化器都返回 SAS。</p>
+    </figure>
+
+    <!-- ============ 4 ============ -->
+    <h2 id="s4"><span class="h2num">4</span>分离上下文能做到什么单上下文做不到的事？</h2>
+
+    <h3>4.1 将 MAS 工作流放在一个上下文中运行</h3>
+
+    <p>第 3 节比较分别优化的系统，它们在提示和工作流上仍不同。为直接测试是否有帮助的 MAS 行为需要分离上下文，我们固定工作流、提示、工具和预算，只改变智能体是否在隔离上下文中运行。遵循 OneFlow（Xu et al., 2026），我们将每个 MAS 的精确程序作为单一持续上下文的顺序轮次运行（其单上下文版本），覆盖第 3 节系统和第 5 节两个已发表 MAS。</p>
+
+    <p>在 WideSearch 上，单上下文版本读网页的方式也不同（附录 F.2）。如果角色专门化、自我批评或分阶段验证在隔离上下文中本质上更好，MAS 应击败其单上下文版本。</p>
+
+    <p>在 BrowseComp-Plus 之外，没有任何 MAS 在任何模型上显著优于其单上下文版本，且有几个显著更差（表 3）。跨推理、业务自动化、软件工程和表格构建，一个持续上下文足以执行多角色工作流、审查步骤和分阶段计划，至少与分离智能体一样准确，同时避免子代理丢失所需上下文时的交接损失。</p>
+
+    <p>BrowseComp-Plus + Claude Sonnet 4.6 和 5 是唯一例外：选中的 MAS 和并行研究 MAS 都显著击败其单上下文版本（+2.9 到 +7.0 点；表 3）。当三个研究阶段共享一个增长上下文时，Sonnet 5 会提前削减后续阶段，三个阶段平均约 10、4、3 次模型调用，而分离上下文中每个子代理 12–13 次（附录 D）。因此，BrowseComp-Plus 上的分离上下文充当一种隐式机制，花更多测试时计算；这促使直接测试：当两者花相同计算预算时，一个上下文是否匹配 MAS。</p>
+
+    <!-- ============ 表 3 ============ -->
+    <figure class="table-fig" id="tab3">
+      <figcaption class="tcap"><b>表 3</b>MAS 与其单上下文版本。MAS 减其单上下文版本（点）跨基准（附录 D 和 F）。</figcaption>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>基准</th>
+              <th>MAS</th>
+              <th class="num">Sonnet 5</th>
+              <th class="num">Gemini 3.8 Flash</th>
+              <th class="num">Sonnet 4.6</th>
+              <th class="num">Qwen3-235B</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="bench" rowspan="2">AutomationBench</td>
+              <td>Selected</td>
+              <td class="num"><span class="d neg">−5.2</span><span class="ci">[−8.7, −1.7]</span></td>
+              <td class="num"><span class="d">+0.5</span><span class="ci">[−2.0, +3.0]</span></td>
+              <td class="num"><span class="d neg">−5.2</span><span class="ci">[−8.7, −1.8]</span></td>
+              <td class="num">–</td>
+            </tr>
+            <tr>
+              <td>MAS-required</td>
+              <td class="num"><span class="d pos">+4.3</span><span class="ci">[−5.5, +14.3]</span></td>
+              <td class="num"><span class="d">+0.8</span><span class="ci">[−1.1, +2.7]</span></td>
+              <td class="num"><span class="d">+0.8</span><span class="ci">[−1.3, +2.9]</span></td>
+              <td class="num">–</td>
+            </tr>
+
+            <tr>
+              <td class="bench" rowspan="2">BBEH</td>
+              <td>Selected</td>
+              <td class="num"><span class="d">−0.1</span><span class="ci">[−0.9, +0.8]</span></td>
+              <td class="num"><span class="d neg">−1.4</span><span class="ci">[−2.1, −0.7]</span></td>
+              <td class="num"><span class="d">+0.5</span><span class="ci">[−0.4, +1.3]</span></td>
+              <td class="num"><span class="d pos">+2.2</span><span class="ci">[−1.6, +6.1]</span></td>
+            </tr>
+            <tr>
+              <td>MAS-required</td>
+              <td class="num"><span class="d">+0.4</span><span class="ci">[−0.7, +1.5]</span></td>
+              <td class="num"><span class="d">+0.5</span><span class="ci">[−0.4, +1.5]</span></td>
+              <td class="num"><span class="d neg">−1.8</span><span class="ci">[−3.0, −0.5]</span></td>
+              <td class="num"><span class="d">+1.0</span><span class="ci">[−0.6, +2.6]</span></td>
+            </tr>
+
+            <tr>
+              <td class="bench" rowspan="2">BrowseComp-Plus</td>
+              <td>Selected</td>
+              <td class="num"><span class="d pos">+2.9</span><span class="ci">[+0.5, +5.3]</span></td>
+              <td class="num">–</td>
+              <td class="num"><span class="d pos">+3.6</span><span class="ci">[+1.5, +5.8]</span></td>
+              <td class="num">–</td>
+            </tr>
+            <tr>
+              <td>Parallel-research</td>
+              <td class="num"><span class="d pos">+7.0</span><span class="ci">[+5.0, +9.1]</span></td>
+              <td class="num"><span class="d">−0.5</span><span class="ci">[−2.1, +1.2]</span></td>
+              <td class="num"><span class="d pos">+4.5</span><span class="ci">[+1.9, +7.1]</span></td>
+              <td class="num">–</td>
+            </tr>
+
+            <tr>
+              <td class="bench" rowspan="2">SWE-bench Lite</td>
+              <td>Hand-designed</td>
+              <td class="num"><span class="d">−0.5</span><span class="ci">[−1.8, +2.1]</span></td>
+              <td class="num"><span class="d neg">−3.0</span><span class="ci">[−6.5, −0.2]</span></td>
+              <td class="num"><span class="d">−1.0</span><span class="ci">[−3.3, +1.1]</span></td>
+              <td class="num"><span class="d pos">+2.5</span><span class="ci">[−2.1, +9.4]</span></td>
+            </tr>
+            <tr>
+              <td>HyperAgent</td>
+              <td class="num">–</td>
+              <td class="num">–</td>
+              <td class="num"><span class="d">−1.7</span><span class="ci">[−4.8, +1.6]</span></td>
+              <td class="num">–</td>
+            </tr>
+
+            <tr>
+              <td class="bench">WideSearch</td>
+              <td>Ported A-MapReduce</td>
+              <td class="num"><span class="d pos">+1.8</span><span class="ci">[−2.2, +5.9]</span></td>
+              <td class="num"><span class="d neg">−10.8</span><span class="ci">[−16.2, −5.5]</span></td>
+              <td class="num"><span class="d neg">−11.2</span><span class="ci">[−17.2, −5.3]</span></td>
+              <td class="num"><span class="d">+0.9</span><span class="ci">[−2.0, +3.8]</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tnote">– 表示所有优化器都返回 SAS，或该模型未运行。</p>
+    </figure>
+
+    <h3>4.2 额外计算应如何花费？</h3>
+
+    <p>为分离新上下文与测试时计算（Liu et al., 2026b; Li et al., 2026），我们在 BrowseComp-Plus 上以 1×、2×、4× 预算比较四种设计（附录 E）：</p>
+
+    <ul class="design-list">
+      <li>
+        <span class="dname">基础智能体</span><span class="dbadge">1× · SAS</span>
+        <p>第 3 节的手工设计 SAS。在一个上下文中搜索并阅读文档，对照已打开段落检查查询的每个约束；如果任何约束仍未验证，则恢复搜索后再回答（附录 C.5）。</p>
+      </li>
+      <li>
+        <span class="dname">延续智能体</span><span class="dbadge">2× / 4× · SAS</span>
+        <p>在基础智能体上增加一个迭代检查—搜索循环，在一个压缩上下文中运行。起草初始答案后，审计答案中未验证约束或开放替代项，并运行后续搜索轮次，直到有信心或预算耗尽。</p>
+      </li>
+      <li>
+        <span class="dname">带选择的尝试</span><span class="dbadge">2× / 4× · MAS</span>
+        <p>在分离上下文中运行两个或四个独立的 1× 基础智能体副本，然后把它们的答案、报告和检索段落传给选择器智能体。</p>
+      </li>
+      <li>
+        <span class="dname">通信 MAS</span><span class="dbadge">1× / 2× / 4× · MAS</span>
+        <p>遵循与延续智能体相同的多轮审计—搜索循环，但协调者派发三个并行研究员子代理在分离上下文中运行，并综合其发现。</p>
+      </li>
+    </ul>
+
+    <!-- ============ 核心观点 ============ -->
+    <section class="takeaways" id="takeaways">
+      <h2><span class="h2num">★</span>核心观点</h2>
+      <p class="lead">以下八点概括论文所给页面（第 1–7 页）的主要论证与结论。</p>
+
+      <div class="tk">
+        <div class="n">1</div>
+        <div>
+          <h4>核心问题：额外智能体在可比优化预算下究竟带来什么？</h4>
+          <p>论文通过自动优化、手工设计和已发表 MAS 三类比较来回答：不是“MAS 是否比弱 SAS 好”，而是“MAS 能否击败同等优化的 SAS”。</p>
+        </div>
+      </div>
+
+      <div class="tk">
+        <div class="n">2</div>
+        <div>
+          <h4>在新模型上，优化后的 SAS 通常匹配或击败 MAS</h4>
+          <p>使用 Claude Sonnet 5 和 Gemini 3.8 Flash 时，SAS 在推理、业务自动化、文档研究和软件工程基准上匹配或击败 MAS，通常成本更低、中位延迟更低。</p>
+        </div>
+      </div>
+
+      <div class="tk">
+        <div class="n">3</div>
+        <div>
+          <h4>优化器可自由选择时，通常返回 SAS</h4>
+          <p>允许优化器探索 MAS 时，它们确实会探索，但 MAS 很少在验证中获胜；多数搜索最终返回 SAS（BBEH 上 24 次搜索仅 1 次返回 MAS，BrowseComp-Plus 上 28 次仅 1 次）。</p>
+        </div>
+      </div>
+
+      <div class="tk">
+        <div class="n">4</div>
+        <div>
+          <h4>分离上下文没有普遍的固有精度增益</h4>
+          <p>把 MAS 工作流顺序放进一个持续上下文，在 BrowseComp-Plus 之外通常匹配或击败 MAS；分离上下文的主要作用往往只是隐式增加测试时计算。</p>
+        </div>
+      </div>
+
+      <div class="tk">
+        <div class="n">5</div>
+        <div>
+          <h4>MAS 的显著优势集中在旧或弱模型</h4>
+          <p>只有在 Sonnet 4.6 和 Qwen3-235B 上，新的子代理上下文才能抵消长轨迹早停或精度平台。在 Sonnet 4.6 的 BBEH 例子里，增益甚至来自审查者修复格式错误，同一工作流单上下文也能匹配。</p>
+        </div>
+      </div>
+
+      <div class="tk">
+        <div class="n">6</div>
+        <div>
+          <h4>匹配计算预算可消除主要差距</h4>
+          <p>BrowseComp-Plus 上，MAS 的收益部分来自分离上下文让每个子代理花更多搜索调用；当 SAS 获得相同测试时计算，差距可消除。</p>
+        </div>
+      </div>
+
+      <div class="tk">
+        <div class="n">7</div>
+        <div>
+          <h4>对已发表的人类设计 MAS 同样成立</h4>
+          <p>优化 SAS 在 SWE-bench Lite 上以更低成本超过 HyperAgent；在 WideSearch 上以约三分之一成本匹配或超过 A-MapReduce；在 ADRS 与 SkyDiscover 上匹配或超过 ScientistOne。</p>
+        </div>
+      </div>
+
+      <div class="tk">
+        <div class="n">8</div>
+        <div>
+          <h4>实践建议：默认先优化 SAS</h4>
+          <p>只有在受控比较显示额外智能体确有帮助时，才添加智能体。MAS 仍有价值场景：并行子代理可降低尾延迟；异构模型路由、混合能力 MAS 可能改善精度—成本 Pareto 前沿。</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="footnote-box">
+      <b>说明：</b>你提供的是论文第 1–7 页内容，本页翻译覆盖所给页面，未提供页面不翻译。模型名、基准名保留英文；表格保留关键数据，95% 置信区间以灰色小字显示。原文引用格式（作者, 年份）在译文中保持原样以便对照。
+    </div>
+
+  </main>
+</div>
+
+<footer>
+  What Do Additional Agents Buy? A Controlled Comparison of Single- &amp; Multi-Agent Systems<br>
+  arXiv:2612.28759v1 [cs.AI] · 2026-12-17 · Google<br>
+  中文翻译与排版整理 · 仅用于阅读与学习
+</footer>
+
+<script>
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+    var targets = links
+      .map(function (a) { return document.querySelector(a.getAttribute('href')); })
+      .filter(Boolean);
+
+    if (!('IntersectionObserver' in window) || !targets.length) return;
+
+    var visible = {};
+
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        visible[e.target.id] = e.isIntersecting;
+      });
+      var current = null;
+      for (var i = 0; i < links.length; i++) {
+        var id = links[i].getAttribute('href').slice(1);
+        if (visible[id]) { current = links[i]; break; }
+      }
+      links.forEach(function (l) { l.classList.toggle('active', l === current); });
+    }, { rootMargin: '-90px 0px -65% 0px', threshold: 0 });
+
+    targets.forEach(function (t) { obs.observe(t); });
+  })();
+</script>
+
+</body>
+</html>
