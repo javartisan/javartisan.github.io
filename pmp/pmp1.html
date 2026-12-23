@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-inspector-id="html:113212d1:0">
+<head data-inspector-id="html:113212d1:1"><script id="ccm-html-header-ssr-bootstrap">(function parentBootstrap(material, options) {
+  if (window.__CCM_HEADER_SSR__ || document.getElementById('miaoda-html-comment')) {
+    return;
+  }
+  const mobile = /\b(Android|iOS|iPadOS|iPhone|iPad|iPod|HarmonyOS|Mobile)\b/i.test(navigator.userAgent) ||
+    (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
+  const frame = document.createElement('iframe');
+  frame.id = 'miaoda-html-comment';
+  frame.title = '评论';
+  frame.allow = 'clipboard-write; clipboard-read';
+  frame.referrerPolicy = 'no-referrer';
+  frame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;background:transparent;z-index:2147482000;clip-path:inset(100%);color-scheme:light';
+  // Appended without moving or rewriting any user nodes, even before body.
+  frame.src = options.src;
+  document.documentElement.appendChild(frame);
+  if (mobile) {
+    return;
+  }
+  const page = document.documentElement;
+  const originalPadding = page.style.getPropertyValue('padding-top');
+  const originalPriority = page.style.getPropertyPriority('padding-top');
+  const originalBoxSizing = page.style.getPropertyValue('box-sizing');
+  const originalBoxSizingPriority = page.style.getPropertyPriority('box-sizing');
+  let nativePadding = getComputedStyle(page).paddingTop;
+  const COLLAPSED_STORAGE_KEY = 'ccm.html-header.collapsed.v1';
+  function readSavedCollapsed() {
+    try {
+      const saved = window.localStorage && window.localStorage.getItem(COLLAPSED_STORAGE_KEY);
+      return saved === '1' ? true : saved === '0' ? false : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  function writeSavedCollapsed(value) {
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(COLLAPSED_STORAGE_KEY, value ? '1' : '0');
+      }
+    } catch {
+      /* Ignore storage access errors in restricted browsing modes. */
+    }
+  }
+  const defaultCollapsed = options.collapsed !== false;
+  const savedCollapsed = defaultCollapsed ? undefined : readSavedCollapsed();
+  let collapsed = savedCollapsed !== undefined ? savedCollapsed : defaultCollapsed;
+  let touched = savedCollapsed !== undefined;
+  let userTouched = false;
+  let active = true;
+  let transferred = false;
+  const host = document.createElement('div');
+  host.id = 'ccm-html-header-ssr';
+  host.setAttribute('data-miaoda-overlay', '');
+  host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147482100;pointer-events:none';
+  const shadow = host.attachShadow({ mode: 'open' });
+  const style = document.createElement('style');
+  style.textContent = ':host{all:initial}*{box-sizing:border-box}' + material.css;
+  shadow.appendChild(style);
+  const template = document.createElement('template');
+  template.innerHTML = material.markup;
+  shadow.appendChild(template.content.cloneNode(true));
+  const root = shadow.querySelector('.ccm-header-shell');
+  const header = shadow.querySelector('.ccm-header');
+  const restore = shadow.querySelector('[data-header-restore]');
+  const surface = options.surface === 'feishu' || options.surface === 'doubao'
+    ? options.surface
+    : location.hostname.toLowerCase().endsWith('.feishu.link') ? 'feishu' : 'doubao';
+  root.setAttribute('data-surface', surface);
+  let initialTheme = (page.getAttribute('data-theme') || '').toLowerCase();
+  if (initialTheme !== 'dark' && initialTheme !== 'light') {
+    try {
+      const prefKey = `ccm.html-header.presentation.v1:${location.origin}${location.pathname}`;
+      const savedPref = window.sessionStorage && window.sessionStorage.getItem(prefKey);
+      const parsedPref = savedPref && savedPref.length <= 1024 ? JSON.parse(savedPref) : null;
+      if (parsedPref && parsedPref.version === 1 && (parsedPref.mode === 'dark' || parsedPref.mode === 'light')) {
+        initialTheme = parsedPref.mode;
+      }
+    } catch {
+      /* Ignore storage access errors in restricted browsing modes. */
+    }
+  }
+  if (initialTheme === 'dark' || initialTheme === 'light') {
+    root.setAttribute('data-theme', initialTheme);
+  }
+  const chinese = navigator.language.toLowerCase().startsWith('zh');
+  const t = key => material.wording[key][chinese ? 0 : 1];
+  shadow.querySelector('.ccm-header-title').textContent = options.title || t('webpage');
+  restore.setAttribute('aria-label', t('restore'));
+  const brand = shadow.querySelector('.ccm-header-watermark-brand');
+  if (chinese) {
+    const image = document.createElement('img');
+    image.src = material.watermarkImage;
+    image.alt = t('watermark');
+    brand.appendChild(image);
+  } else {
+    brand.textContent = t('watermark');
+  }
+  function restoreProperty(name, value, priority) {
+    if (value) {
+      page.style.setProperty(name, value, priority);
+    } else {
+      page.style.removeProperty(name);
+    }
+  }
+  function reserve() {
+    if (transferred) {
+      return;
+    }
+    if (collapsed) {
+      restoreProperty('padding-top', originalPadding, originalPriority);
+      restoreProperty('box-sizing', originalBoxSizing, originalBoxSizingPriority);
+    } else {
+      page.style.setProperty('padding-top', `calc(${nativePadding} + 64px)`, 'important');
+      page.style.setProperty('box-sizing', 'border-box', 'important');
+    }
+  }
+  function publishState() {
+    frame.contentWindow?.postMessage(
+      {
+        type: 'ccm-header-state',
+        version: 1,
+        collapsed,
+        touched,
+        persisted: !userTouched && touched,
+        userAction: userTouched,
+      },
+      options.origin,
+    );
+  }
+  function setCollapsed(value, userAction) {
+    if (!active) {
+      return;
+    }
+    collapsed = value;
+    if (userAction) {
+      touched = true;
+      userTouched = true;
+      if (!defaultCollapsed) {
+        writeSavedCollapsed(collapsed);
+      }
+      root.toggleAttribute('data-header-no-transition', false);
+    }
+    root.toggleAttribute('data-header-collapsed', collapsed);
+    header.hidden = collapsed;
+    restore.hidden = !collapsed;
+    reserve();
+    publishState();
+  }
+  function onEscape(event) {
+    if (event.key === 'Escape' && !event.defaultPrevented && collapsed) {
+      setCollapsed(false, true);
+    }
+  }
+  function onMessage(event) {
+    if (event.source !== frame.contentWindow || event.origin !== options.origin) {
+      return;
+    }
+    if (event.data?.type === 'ccm-header-ready' && event.data.version === 1) {
+      publishState();
+    }
+    if (event.data?.channel === 'ccm-comment-bootstrap' && event.data.type === 'error') {
+      release(false);
+    }
+  }
+  function captureNative() {
+    if (!active) {
+      return;
+    }
+    // Author CSS and the parsed html inline style are now present. Remove our
+    // own override only within this task, so no intermediate frame is painted.
+    restoreProperty('padding-top', originalPadding, originalPriority);
+    nativePadding = getComputedStyle(page).paddingTop;
+    reserve();
+  }
+  function stop() {
+    active = false;
+    clearTimeout(timer);
+    document.removeEventListener('keydown', onEscape);
+    document.removeEventListener('DOMContentLoaded', captureNative);
+    window.removeEventListener('message', onMessage);
+    host.remove();
+    if (window.__CCM_HEADER_SSR__ === coordinator) {
+      delete window.__CCM_HEADER_SSR__;
+    }
+  }
+  function release(transfer) {
+    const state = { version: 1, collapsed, touched, height: collapsed ? 0 : 64,
+      originalPadding, originalPriority, nativePadding, originalBoxSizing, originalBoxSizingPriority,
+      title: options.title || t('webpage') };
+    if (active) {
+      if (transfer) {
+        transferred = true;
+        root.toggleAttribute('data-header-handing-off', true);
+        document.removeEventListener('DOMContentLoaded', captureNative);
+      } else {
+        stop();
+        restoreProperty('padding-top', originalPadding, originalPriority);
+        restoreProperty('box-sizing', originalBoxSizing, originalBoxSizingPriority);
+      }
+    }
+    return state;
+  }
+  const coordinator = {
+    version: 1,
+    getState: () => ({ active, transferred, collapsed, touched, userAction: userTouched, height: collapsed ? 0 : 64 }),
+    takeOver: () => release(true),
+    completeTakeOver: () => {
+      if (active) {
+        stop();
+      }
+    },
+    release: () => release(false),
+  };
+  window.__CCM_HEADER_SSR__ = coordinator;
+  restore.addEventListener('click', () => setCollapsed(false, true));
+  document.addEventListener('keydown', onEscape);
+  document.addEventListener('DOMContentLoaded', captureNative, { once: true });
+  window.addEventListener('message', onMessage);
+  root.toggleAttribute('data-header-no-transition', true);
+  document.documentElement.appendChild(host);
+  setCollapsed(collapsed, false);
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      if (active) {
+        root.toggleAttribute('data-header-no-transition', false);
+      }
+    });
+  }
+  const timer = window.setTimeout(() => release(false), 30000);
+  performance.mark('ccm-html-header-ssr-visible');
+})({"version":1,"sources":["src/header/ssr-style.css","src/header/restore-icon.ts","src/header/i18n.ts","src/header/watermark.ts"],"sourceHash":"37d2463a4f486e5c6d606affb8e881ae847dcfc333c150634f5258044a0034e7","css":"/* Public first-frame Header skeleton, restore control, and watermark styles. */\n.ccm-header-shell {\n  --ccm-header-bg: #fff;\n  --ccm-header-text: #1f2329;\n  --ccm-header-subtext: #646a73;\n  --ccm-header-icon: #8f959e;\n  --ccm-header-border: #dee0e3;\n  --ccm-header-hover: rgba(31, 35, 41, 8%);\n  --ccm-header-shadow: 0 4px 8px -8px rgba(31, 35, 41, 6%), 0 6px 12px rgba(31, 35, 41, 4%),\n    0 8px 24px 8px rgba(31, 35, 41, 4%);\n\n  position: fixed;\n  z-index: 100;\n  inset: 0;\n  pointer-events: none;\n  font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;\n  color: var(--ccm-header-text);\n}\n\n@media (prefers-color-scheme: dark) {\n  .ccm-header-shell {\n    --ccm-header-bg: #1a1a1a;\n    --ccm-header-text: #ebebeb;\n    --ccm-header-subtext: #a6a6a6;\n    --ccm-header-icon: #ebebeb;\n    --ccm-header-border: rgba(235, 235, 235, 15%);\n    --ccm-header-hover: rgba(235, 235, 235, 8%);\n  }\n}\n\n.ccm-header-shell [hidden] {\n  display: none !important;\n}\n\n.ccm-header-shell button {\n  font: inherit;\n  color: inherit;\n  cursor: pointer;\n  border: 0;\n  background: none;\n  box-sizing: border-box;\n}\n\n.ccm-header-shell button:focus-visible {\n  outline: 2px solid #1456f0;\n  outline-offset: 2px;\n}\n\n.ccm-header-shell svg {\n  width: 18px;\n  height: 18px;\n  fill: none;\n  stroke: currentcolor;\n  stroke-width: 1.7;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n\n.ccm-header {\n  height: 64px;\n  box-sizing: border-box;\n  border-bottom: 0.5px solid var(--ccm-header-border);\n  background: var(--ccm-header-bg);\n  pointer-events: auto;\n  transform: translateY(0);\n  opacity: 1;\n  visibility: visible;\n  transition:\n    transform 240ms cubic-bezier(0.4, 0, 0.2, 1),\n    visibility 0s linear 0s;\n}\n\n.ccm-header-shell[data-header-collapsed] .ccm-header,\n.ccm-header-shell .ccm-header[hidden] {\n  display: block !important;\n  transform: translateY(-100%);\n  opacity: 1;\n  visibility: hidden;\n  pointer-events: none;\n  transition:\n    transform 240ms cubic-bezier(0.4, 0, 0.2, 1),\n    visibility 0s linear 240ms;\n}\n\n.ccm-header-shell[data-header-ssr][data-header-collapsed] .ccm-header,\n.ccm-header-shell[data-header-ssr] .ccm-header[hidden] {\n  display: grid !important;\n}\n\n.ccm-header-shell[data-header-no-transition] .ccm-header {\n  transition: none !important;\n}\n\n.ccm-header-shell:not([data-header-collapsed]) ~ #ccm-comment-root {\n  top: 64px;\n  height: calc(100% - 64px);\n}\n\n.ccm-header-shell[data-header-collapsed] ~ #ccm-comment-root {\n  top: 0;\n  height: 100%;\n}\n\n.ccm-header-main {\n  height: 40px;\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  padding: 4px 20px 0;\n  box-sizing: border-box;\n}\n\n.ccm-header-title-group {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  flex: 1;\n}\n\n.ccm-header-title {\n  overflow: hidden;\n  white-space: nowrap;\n  text-overflow: ellipsis;\n  font-weight: 500;\n}\n\n.ccm-header-actions {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  flex-shrink: 0;\n}\n\n.ccm-header-icon-button {\n  width: 32px;\n  height: 32px;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  padding: 0;\n  border-radius: 6px;\n}\n\n.ccm-header-icon-button svg {\n  fill: currentcolor;\n  stroke: none;\n}\n\n.ccm-header-icon-button:hover {\n  background: var(--ccm-header-hover);\n}\n\n.ccm-header-details {\n  padding: 0 20px;\n  height: 23px;\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  font-size: 12px;\n  color: var(--ccm-header-subtext);\n}\n\n.ccm-header-restore {\n  position: fixed;\n  top: 0;\n  left: 50%;\n  transform: translateX(-50%);\n  width: 50px;\n  height: 20px;\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  border-radius: 0 0 8px 8px;\n  background: var(--ccm-header-bg) !important;\n  color: var(--ccm-header-icon);\n  border: 0.5px solid var(--ccm-header-border) !important;\n  border-top: 0 !important;\n  box-shadow: var(--ccm-header-shadow);\n  pointer-events: auto;\n}\n\n.ccm-header-restore svg {\n  width: 12px;\n  height: 12px;\n  fill: currentcolor;\n  stroke: none;\n}\n\n.ccm-header-watermark {\n  position: fixed;\n  bottom: 20px;\n  right: 20px;\n  height: 24px;\n  border-radius: 6px;\n  display: flex;\n  align-items: center;\n  background: rgba(77, 77, 77, 70%);\n  color: #fff;\n  pointer-events: auto;\n  box-shadow: none;\n}\n\n.ccm-header-watermark-brand {\n  display: flex;\n  align-items: center;\n  padding: 0 8px;\n  height: 24px;\n  color: #fff;\n  white-space: nowrap;\n  font-size: 12px !important;\n  font-weight: 400;\n  line-height: 12px;\n}\n\n.ccm-header-watermark-brand img {\n  display: block;\n  width: auto;\n  height: 12px;\n  max-width: none;\n}\n\n.ccm-header-shell[data-header-ssr] {\n  --ccm-header-sk-base: rgba(31, 35, 41, 7%);\n  --ccm-header-sk-highlight: rgba(31, 35, 41, 13%);\n}\n\n@media (prefers-color-scheme: dark) {\n  .ccm-header-shell[data-header-ssr] {\n    --ccm-header-sk-base: rgba(235, 235, 235, 9%);\n    --ccm-header-sk-highlight: rgba(235, 235, 235, 16%);\n  }\n}\n\n.ccm-header-shell[data-header-ssr][data-theme='dark'] {\n  --ccm-header-bg: #1a1a1a;\n  --ccm-header-text: #ebebeb;\n  --ccm-header-subtext: #a6a6a6;\n  --ccm-header-icon: #ebebeb;\n  --ccm-header-border: rgba(235, 235, 235, 15%);\n  --ccm-header-hover: rgba(235, 235, 235, 8%);\n  --ccm-header-sk-base: rgba(235, 235, 235, 9%);\n  --ccm-header-sk-highlight: rgba(235, 235, 235, 16%);\n}\n\n.ccm-header-shell[data-header-ssr][data-theme='light'] {\n  --ccm-header-bg: #fff;\n  --ccm-header-text: #1f2329;\n  --ccm-header-subtext: #646a73;\n  --ccm-header-icon: #8f959e;\n  --ccm-header-border: #dee0e3;\n  --ccm-header-hover: rgba(31, 35, 41, 8%);\n  --ccm-header-sk-base: rgba(31, 35, 41, 7%);\n  --ccm-header-sk-highlight: rgba(31, 35, 41, 13%);\n}\n\n.ccm-header-shell[data-header-handing-off],\n.ccm-header-shell[data-header-handing-off] * {\n  pointer-events: none !important;\n}\n\n@keyframes ccm-header-sk-shimmer {\n  0% {\n    background-position: 100% 0;\n  }\n\n  100% {\n    background-position: -100% 0;\n  }\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  grid-template-rows: 26px 18px;\n  align-items: center;\n  gap: 4px 12px;\n  padding: 8px 20px;\n}\n\n.ccm-header-shell[data-header-ssr][data-surface='feishu'] .ccm-header {\n  grid-template-columns: auto minmax(0, 1fr) auto;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-main {\n  display: contents;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-skeleton-home {\n  display: none;\n  align-items: center;\n  gap: 12px;\n  grid-column: 1;\n  grid-row: 1 / 3;\n  align-self: center;\n}\n\n.ccm-header-shell[data-header-ssr][data-surface='feishu'] .ccm-header-skeleton-home {\n  display: flex;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-title-group {\n  grid-column: 1;\n  grid-row: 1;\n  overflow: hidden;\n}\n\n.ccm-header-shell[data-header-ssr][data-surface='feishu'] .ccm-header-title-group {\n  grid-column: 2;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-title {\n  position: absolute;\n  width: 1px;\n  height: 1px;\n  padding: 0;\n  margin: -1px;\n  overflow: hidden;\n  clip: rect(0, 0, 0, 0);\n  white-space: nowrap;\n  border: 0;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-details {\n  grid-column: 1;\n  grid-row: 2;\n  height: auto;\n  padding: 0;\n  gap: 10px;\n  min-width: 0;\n  overflow: hidden;\n}\n\n.ccm-header-shell[data-header-ssr][data-surface='feishu'] .ccm-header-details {\n  grid-column: 2;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-actions {\n  grid-column: 2;\n  grid-row: 1 / 3;\n  align-self: center;\n}\n\n.ccm-header-shell[data-header-ssr][data-surface='feishu'] .ccm-header-actions {\n  grid-column: 3;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-icon-button {\n  width: 28px;\n  height: 28px;\n  color: var(--ccm-header-subtext);\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk {\n  display: inline-block;\n  flex-shrink: 0;\n  border-radius: 4px;\n  background: linear-gradient(\n    90deg,\n    var(--ccm-header-sk-base) 25%,\n    var(--ccm-header-sk-highlight) 50%,\n    var(--ccm-header-sk-base) 75%\n  );\n  background-size: 200% 100%;\n  animation: ccm-header-sk-shimmer 1.4s ease-in-out infinite;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk-home {\n  width: 24px;\n  height: 24px;\n  border-radius: 6px;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk-tenant {\n  width: 60px;\n  height: 14px;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk-title {\n  width: 168px;\n  max-width: 36vw;\n  height: 16px;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk-mini {\n  width: 16px;\n  height: 16px;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk-meta-sm {\n  width: 54px;\n  height: 12px;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk-meta-md {\n  width: 112px;\n  height: 12px;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk-meta-lg {\n  width: 152px;\n  height: 12px;\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk-divider {\n  display: inline-block;\n  flex-shrink: 0;\n  width: 1px;\n  height: 16px;\n  background: var(--ccm-header-border);\n}\n\n.ccm-header-shell[data-header-ssr] .ccm-header-sk-feishu-only {\n  display: none;\n}\n\n.ccm-header-shell[data-header-ssr][data-surface='feishu'] .ccm-header-sk-feishu-only {\n  display: inline-block;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .ccm-header,\n  .ccm-header-shell[data-header-collapsed] .ccm-header,\n  .ccm-header-shell .ccm-header[hidden],\n  .ccm-header-shell[data-header-ssr] .ccm-header-sk {\n    transition: none;\n    animation: none;\n  }\n}\n\n@media (max-width: 768px) {\n  .ccm-header-shell[data-header-ssr] .ccm-header {\n    padding: 8px 12px;\n  }\n\n  .ccm-header-shell[data-header-ssr] .ccm-header-sk-hide-compact {\n    display: none !important;\n  }\n}\n","markup":"\u003cdiv class=\"ccm-header-shell\" data-header-collapsed data-header-ssr>\u003cheader class=\"ccm-header\" aria-busy=\"true\">\u003cdiv class=\"ccm-header-main\">\u003cdiv class=\"ccm-header-skeleton-home\" aria-hidden=\"true\">\u003cspan class=\"ccm-header-sk ccm-header-sk-home\">\u003c/span>\u003cspan class=\"ccm-header-sk-divider\">\u003c/span>\u003c/div>\u003cdiv class=\"ccm-header-title-group\">\u003cspan class=\"ccm-header-title\">\u003c/span>\u003cspan class=\"ccm-header-sk ccm-header-sk-tenant\" aria-hidden=\"true\">\u003c/span>\u003cspan class=\"ccm-header-sk ccm-header-sk-title\" aria-hidden=\"true\">\u003c/span>\u003cspan class=\"ccm-header-sk ccm-header-sk-mini\" aria-hidden=\"true\">\u003c/span>\u003cspan class=\"ccm-header-sk ccm-header-sk-mini ccm-header-sk-feishu-only\" aria-hidden=\"true\">\u003c/span>\u003c/div>\u003cnav class=\"ccm-header-actions\">\u003c/nav>\u003c/div>\u003cdiv class=\"ccm-header-details\" aria-hidden=\"true\">\u003cspan class=\"ccm-header-sk ccm-header-sk-meta-sm\">\u003c/span>\u003cspan class=\"ccm-header-sk ccm-header-sk-meta-md\">\u003c/span>\u003cspan class=\"ccm-header-sk ccm-header-sk-meta-lg ccm-header-sk-hide-compact\">\u003c/span>\u003c/div>\u003c/header>\u003cbutton type=\"button\" class=\"ccm-header-restore\" data-header-restore>\u003csvg viewBox=\"0 0 24 24\" aria-hidden=\"true\">\u003cpath d=\"M2.293 7.707a1 1 0 0 1 1.414 0L12 16l8.293-8.293a1 1 0 1 1 1.414 1.414l-8.293 8.293a2 2 0 0 1-2.828 0L2.293 9.121a1 1 0 0 1 0-1.414Z\">\u003c/path>\u003c/svg>\u003c/button>\u003cdiv class=\"ccm-header-watermark\">\u003cspan class=\"ccm-header-watermark-brand\">\u003c/span>\u003c/div>\u003c/div>","wording":{"webpage":["网页","Webpage"],"fullScreen":["全屏","Full screen"],"restore":["显示工具栏","Show toolbar"]},"watermarkImage":"https://lf3-static.bytednsdoc.com/obj/eden-cn/LMfspH/ljhwZthlaukjlkulzlp/miaoda-ui/Doubao_watermark_aigc.svg"},{"src":"https://comment.doubao.link/iframe","origin":"https://comment.doubao.link","title":"PMP书籍总结可视化","collapsed":true,"surface":"doubao"});</script><base href="/app/app_17mgazpuah8/"><script src="https://lf3-short.ibytedapm.com/slardar/fe/sdk-web/browser.cn.js" crossorigin="anonymous"></script><script>if(window.Slardar){Slardar("context.merge",{app_id:"app_17mgazpuah8",user_id:"",tenant_id:"6164267778",app_type:"9",arch_type:"4"});Slardar("init",{bid:"flow_web",env:"cn-release-production-samantha"});Slardar("start")}</script><script>(function(e,t){e.LogAnalyticsObject=t;if(!e[t]){function c(){c.q.push(arguments)}c.q=[];e[t]=c}e[t].l=+new Date})(window,"collectEvent");var s=document.createElement("script");s.src="https://lf3-cdn-tos.bytescm.com/obj/static/log-sdk/collect/5.1/collect.js";s.crossOrigin="anonymous";s.async=true;s.onerror=function(){console.warn("Failed to load Tea script")};document.head.appendChild(s)</script><script>window.appId="app_17mgazpuah8";window.userId="";window.tenantId="6164267778";window.csrfToken="34f5a4ed2a01f1280f27b88488b59f0c0b8c6a5aa1bc0d98d0757379ba990e4a";window.appEnv="runtime";window.__teaChannelDomain__="https://mcs-bd.feishu.cn";window.__miaodaCommentIframeOrigin__="https://comment.doubao.link";globalThis.CLIENT_BASE_PATH="/app/app_17mgazpuah8";globalThis.ENVIRONMENT="online"</script><script>"use strict";var MiaodaRuntime=(()=>{var Ne=Object.create;var M=Object.defineProperty;var Fe=Object.getOwnPropertyDescriptor;var He=Object.getOwnPropertyNames;var xe=Object.getPrototypeOf,Oe=Object.prototype.hasOwnProperty;var D=(t,e)=>()=>(e||t((e={exports:{}}).exports,e),e.exports),G=(t,e)=>{for(var o in e)M(t,o,{get:e[o],enumerable:!0})},Q=(t,e,o,h)=>{if(e&&typeof e=="object"||typeof e=="function")for(let l of He(e))!Oe.call(t,l)&&l!==o&&M(t,l,{get:()=>e[l],enumerable:!(h=Fe(e,l))||h.enumerable});return t};var Z=(t,e,o)=>(o=t!=null?Ne(xe(t)):{},Q(e||!t||!t.__esModule?M(o,"default",{value:t,enumerable:!0}):o,t)),De=t=>Q(M({},"__esModule",{value:!0}),t);var ee=D((Y,B)=>{"use strict";(function(t){"use strict";function e(n,m){var r=(n&65535)+(m&65535),I=(n>>16)+(m>>16)+(r>>16);return I<<16|r&65535}function o(n,m){return n<<m|n>>>32-m}function h(n,m,r,I,k,S){return e(o(e(e(m,n),e(I,S)),k),r)}function l(n,m,r,I,k,S,E){return h(m&r|~m&I,n,m,k,S,E)}function p(n,m,r,I,k,S,E){return h(m&I|r&~I,n,m,k,S,E)}function f(n,m,r,I,k,S,E){return h(m^r^I,n,m,k,S,E)}function g(n,m,r,I,k,S,E){return h(r^(m|~I),n,m,k,S,E)}function v(n,m){n[m>>5]|=128<<m%32,n[(m+64>>>9<<4)+14]=m;var r,I,k,S,E,c=1732584193,s=-271733879,d=-1732584194,a=271733878;for(r=0;r<n.length;r+=16)I=c,k=s,S=d,E=a,c=l(c,s,d,a,n[r],7,-680876936),a=l(a,c,s,d,n[r+1],12,-389564586),d=l(d,a,c,s,n[r+2],17,606105819),s=l(s,d,a,c,n[r+3],22,-1044525330),c=l(c,s,d,a,n[r+4],7,-176418897),a=l(a,c,s,d,n[r+5],12,1200080426),d=l(d,a,c,s,n[r+6],17,-1473231341),s=l(s,d,a,c,n[r+7],22,-45705983),c=l(c,s,d,a,n[r+8],7,1770035416),a=l(a,c,s,d,n[r+9],12,-1958414417),d=l(d,a,c,s,n[r+10],17,-42063),s=l(s,d,a,c,n[r+11],22,-1990404162),c=l(c,s,d,a,n[r+12],7,1804603682),a=l(a,c,s,d,n[r+13],12,-40341101),d=l(d,a,c,s,n[r+14],17,-1502002290),s=l(s,d,a,c,n[r+15],22,1236535329),c=p(c,s,d,a,n[r+1],5,-165796510),a=p(a,c,s,d,n[r+6],9,-1069501632),d=p(d,a,c,s,n[r+11],14,643717713),s=p(s,d,a,c,n[r],20,-373897302),c=p(c,s,d,a,n[r+5],5,-701558691),a=p(a,c,s,d,n[r+10],9,38016083),d=p(d,a,c,s,n[r+15],14,-660478335),s=p(s,d,a,c,n[r+4],20,-405537848),c=p(c,s,d,a,n[r+9],5,568446438),a=p(a,c,s,d,n[r+14],9,-1019803690),d=p(d,a,c,s,n[r+3],14,-187363961),s=p(s,d,a,c,n[r+8],20,1163531501),c=p(c,s,d,a,n[r+13],5,-1444681467),a=p(a,c,s,d,n[r+2],9,-51403784),d=p(d,a,c,s,n[r+7],14,1735328473),s=p(s,d,a,c,n[r+12],20,-1926607734),c=f(c,s,d,a,n[r+5],4,-378558),a=f(a,c,s,d,n[r+8],11,-2022574463),d=f(d,a,c,s,n[r+11],16,1839030562),s=f(s,d,a,c,n[r+14],23,-35309556),c=f(c,s,d,a,n[r+1],4,-1530992060),a=f(a,c,s,d,n[r+4],11,1272893353),d=f(d,a,c,s,n[r+7],16,-155497632),s=f(s,d,a,c,n[r+10],23,-1094730640),c=f(c,s,d,a,n[r+13],4,681279174),a=f(a,c,s,d,n[r],11,-358537222),d=f(d,a,c,s,n[r+3],16,-722521979),s=f(s,d,a,c,n[r+6],23,76029189),c=f(c,s,d,a,n[r+9],4,-640364487),a=f(a,c,s,d,n[r+12],11,-421815835),d=f(d,a,c,s,n[r+15],16,530742520),s=f(s,d,a,c,n[r+2],23,-995338651),c=g(c,s,d,a,n[r],6,-198630844),a=g(a,c,s,d,n[r+7],10,1126891415),d=g(d,a,c,s,n[r+14],15,-1416354905),s=g(s,d,a,c,n[r+5],21,-57434055),c=g(c,s,d,a,n[r+12],6,1700485571),a=g(a,c,s,d,n[r+3],10,-1894986606),d=g(d,a,c,s,n[r+10],15,-1051523),s=g(s,d,a,c,n[r+1],21,-2054922799),c=g(c,s,d,a,n[r+8],6,1873313359),a=g(a,c,s,d,n[r+15],10,-30611744),d=g(d,a,c,s,n[r+6],15,-1560198380),s=g(s,d,a,c,n[r+13],21,1309151649),c=g(c,s,d,a,n[r+4],6,-145523070),a=g(a,c,s,d,n[r+11],10,-1120210379),d=g(d,a,c,s,n[r+2],15,718787259),s=g(s,d,a,c,n[r+9],21,-343485551),c=e(c,I),s=e(s,k),d=e(d,S),a=e(a,E);return[c,s,d,a]}function L(n){var m,r="",I=n.length*32;for(m=0;m<I;m+=8)r+=String.fromCharCode(n[m>>5]>>>m%32&255);return r}function w(n){var m,r=[];for(r[(n.length>>2)-1]=void 0,m=0;m<r.length;m+=1)r[m]=0;var I=n.length*8;for(m=0;m<I;m+=8)r[m>>5]|=(n.charCodeAt(m/8)&255)<<m%32;return r}function C(n){return L(v(w(n),n.length*8))}function T(n,m){var r,I=w(n),k=[],S=[],E;for(k[15]=S[15]=void 0,I.length>16&&(I=v(I,n.length*8)),r=0;r<16;r+=1)k[r]=I[r]^909522486,S[r]=I[r]^1549556828;return E=v(k.concat(w(m)),512+m.length*8),L(v(S.concat(E),640))}function _(n){var m="0123456789abcdef",r="",I,k;for(k=0;k<n.length;k+=1)I=n.charCodeAt(k),r+=m.charAt(I>>>4&15)+m.charAt(I&15);return r}function R(n){return unescape(encodeURIComponent(n))}function i(n){return C(R(n))}function u(n){return _(i(n))}function b(n,m){return T(R(n),R(m))}function y(n,m){return _(b(n,m))}function P(n,m,r){return m?r?b(m,n):y(m,n):r?i(n):u(n)}typeof define=="function"&&define.amd?define(function(){return P}):typeof B=="object"&&B.exports?B.exports=P:t.md5=P})(Y)});var ne=D((N,te)=>{"use strict";(function(t,e){typeof N=="object"?te.exports=N=e():typeof define=="function"&&define.amd?define([],e):t.CryptoJS=e()})(N,function(){var t=t||(function(e,o){var h=Object.create||(function(){function i(){}return function(u){var b;return i.prototype=u,b=new i,i.prototype=null,b}})(),l={},p=l.lib={},f=p.Base=(function(){return{extend:function(i){var u=h(this);return i&&u.mixIn(i),(!u.hasOwnProperty("init")||this.init===u.init)&&(u.init=function(){u.$super.init.apply(this,arguments)}),u.init.prototype=u,u.$super=this,u},create:function(){var i=this.extend();return i.init.apply(i,arguments),i},init:function(){},mixIn:function(i){for(var u in i)i.hasOwnProperty(u)&&(this[u]=i[u]);i.hasOwnProperty("toString")&&(this.toString=i.toString)},clone:function(){return this.init.prototype.extend(this)}}})(),g=p.WordArray=f.extend({init:function(i,u){i=this.words=i||[],u!=o?this.sigBytes=u:this.sigBytes=i.length*4},toString:function(i){return(i||L).stringify(this)},concat:function(i){var u=this.words,b=i.words,y=this.sigBytes,P=i.sigBytes;if(this.clamp(),y%4)for(var n=0;n<P;n++){var m=b[n>>>2]>>>24-n%4*8&255;u[y+n>>>2]|=m<<24-(y+n)%4*8}else for(var n=0;n<P;n+=4)u[y+n>>>2]=b[n>>>2];return this.sigBytes+=P,this},clamp:function(){var i=this.words,u=this.sigBytes;i[u>>>2]&=4294967295<<32-u%4*8,i.length=e.ceil(u/4)},clone:function(){var i=f.clone.call(this);return i.words=this.words.slice(0),i},random:function(i){for(var u=[],b=(function(r){var r=r,I=987654321,k=4294967295;return function(){I=36969*(I&65535)+(I>>16)&k,r=18e3*(r&65535)+(r>>16)&k;var S=(I<<16)+r&k;return S/=4294967296,S+=.5,S*(e.random()>.5?1:-1)}}),y=0,P;y<i;y+=4){var n=b((P||e.random())*4294967296);P=n()*987654071,u.push(n()*4294967296|0)}return new g.init(u,i)}}),v=l.enc={},L=v.Hex={stringify:function(i){for(var u=i.words,b=i.sigBytes,y=[],P=0;P<b;P++){var n=u[P>>>2]>>>24-P%4*8&255;y.push((n>>>4).toString(16)),y.push((n&15).toString(16))}return y.join("")},parse:function(i){for(var u=i.length,b=[],y=0;y<u;y+=2)b[y>>>3]|=parseInt(i.substr(y,2),16)<<24-y%8*4;return new g.init(b,u/2)}},w=v.Latin1={stringify:function(i){for(var u=i.words,b=i.sigBytes,y=[],P=0;P<b;P++){var n=u[P>>>2]>>>24-P%4*8&255;y.push(String.fromCharCode(n))}return y.join("")},parse:function(i){for(var u=i.length,b=[],y=0;y<u;y++)b[y>>>2]|=(i.charCodeAt(y)&255)<<24-y%4*8;return new g.init(b,u)}},C=v.Utf8={stringify:function(i){try{return decodeURIComponent(escape(w.stringify(i)))}catch{throw new Error("Malformed UTF-8 data")}},parse:function(i){return w.parse(unescape(encodeURIComponent(i)))}},T=p.BufferedBlockAlgorithm=f.extend({reset:function(){this._data=new g.init,this._nDataBytes=0},_append:function(i){typeof i=="string"&&(i=C.parse(i)),this._data.concat(i),this._nDataBytes+=i.sigBytes},_process:function(i){var u=this._data,b=u.words,y=u.sigBytes,P=this.blockSize,n=P*4,m=y/n;i?m=e.ceil(m):m=e.max((m|0)-this._minBufferSize,0);var r=m*P,I=e.min(r*4,y);if(r){for(var k=0;k<r;k+=P)this._doProcessBlock(b,k);var S=b.splice(0,r);u.sigBytes-=I}return new g.init(S,I)},clone:function(){var i=f.clone.call(this);return i._data=this._data.clone(),i},_minBufferSize:0}),_=p.Hasher=T.extend({cfg:f.extend(),init:function(i){this.cfg=this.cfg.extend(i),this.reset()},reset:function(){T.reset.call(this),this._doReset()},update:function(i){return this._append(i),this._process(),this},finalize:function(i){i&&this._append(i);var u=this._doFinalize();return u},blockSize:512/32,_createHelper:function(i){return function(u,b){return new i.init(b).finalize(u)}},_createHmacHelper:function(i){return function(u,b){return new R.HMAC.init(i,b).finalize(u)}}}),R=l.algo={};return l})(Math);return t})});var oe=D((F,re)=>{"use strict";(function(t,e){typeof F=="object"?re.exports=F=e(ne()):typeof define=="function"&&define.amd?define(["./core"],e):e(t.CryptoJS)})(F,function(t){return(function(){var e=t,o=e.lib,h=o.WordArray,l=o.Hasher,p=e.algo,f=[],g=p.SHA1=l.extend({_doReset:function(){this._hash=new h.init([1732584193,4023233417,2562383102,271733878,3285377520])},_doProcessBlock:function(v,L){for(var w=this._hash.words,C=w[0],T=w[1],_=w[2],R=w[3],i=w[4],u=0;u<80;u++){if(u<16)f[u]=v[L+u]|0;else{var b=f[u-3]^f[u-8]^f[u-14]^f[u-16];f[u]=b<<1|b>>>31}var y=(C<<5|C>>>27)+i+f[u];u<20?y+=(T&_|~T&R)+1518500249:u<40?y+=(T^_^R)+1859775393:u<60?y+=(T&_|T&R|_&R)-1894007588:y+=(T^_^R)-899497514,i=R,R=_,_=T<<30|T>>>2,T=C,C=y}w[0]=w[0]+C|0,w[1]=w[1]+T|0,w[2]=w[2]+_|0,w[3]=w[3]+R|0,w[4]=w[4]+i|0},_doFinalize:function(){var v=this._data,L=v.words,w=this._nDataBytes*8,C=v.sigBytes*8;return L[C>>>5]|=128<<24-C%32,L[(C+64>>>9<<4)+14]=Math.floor(w/4294967296),L[(C+64>>>9<<4)+15]=w,v.sigBytes=L.length*4,this._process(),this._hash},clone:function(){var v=l.clone.call(this);return v._hash=this._hash.clone(),v}});e.SHA1=l._createHelper(g),e.HmacSHA1=l._createHmacHelper(g)})(),t.SHA1})});var wt={};G(wt,{TrackKey:()=>V,comments:()=>O,name:()=>vt,reportTeaEvent:()=>j,version:()=>gt});var ue=Z(ee(),1),fe=Z(oe(),1);function A(){return window.appId||null}function U(){var o;let t="suda-csrf-token",e=document.cookie.split("; ");for(let h of e){let[l,p]=h.split("=");if(l===t)return decodeURIComponent(p)}return(o=window.csrfToken)!=null?o:null}function $(){let t=globalThis.CLIENT_BASE_PATH||"/";return/^\/app\/[^/]/.test(t)}function ie(){switch(globalThis.ENVIRONMENT){case"gray":return"PRE";case"online":return"ONLINE";default:return"BOE"}}function se(){return window.appEnv!=null?window.appEnv==="runtime":!0}function ae(){let t=navigator.userAgent,e=/(phone|pad|pod|iPhone|iPod|ios|iPad|Android|Mobile|BlackBerry|IEMobile|MQQBrowser|JUC|Fennec|wOSBrowser|BrowserNG|WebOS|Symbian|Windows Phone)/i.test(t),o=/iPad|Tab|Tablet/i.test(t)&&navigator.maxTouchPoints>1;return e||o}async function ce(){var h;let t=A();if(!t)return{code:1,msg:"appId is required",data:{}};let e=$()?`/app/${t}/__runtime__/api/v1/studio/lark/user_info`:`/spark/b/${t}/lark/user_info`;return await(await fetch(e,{headers:{"X-Suda-Csrf-Token":(h=U())!=null?h:""}})).json()}var V={VIEW:"aily_agent_artifact_page_view"},Ue="08a441",$e="42b91e";function de(t){let e=String(t);return(0,fe.default)(Ue+(0,ue.default)(e+$e)).toString()}var W=!1;async function We(){var p,f,g,v;let{data:t}=await ce(),{tenantID:e,userID:o}=t||{},h=o&&o!=="0"?de(o):void 0,l=e&&e!=="0"?de(e):void 0;(p=window.collectEvent)==null||p.call(window,"init",{app_id:788827,channel:"cn",disable_auto_pv:!1,enable_ab_test:!1,enable_debug:!1,enable_stay_duration:!0,reportTime:1e3}),(g=window.collectEvent)==null||g.call(window,"config",{user_unique_id:h,device_type:ae()?"mobile":"pc",evtParams:{open_from:(f=new URLSearchParams(window.location.search).get("open-from"))!=null?f:void 0,env:ie(),user_id:h,tenant_id:l}}),W=!0,(v=window.collectEvent)==null||v.call(window,"start")}async function j({trackKey:t,trackParams:e={}}){var o;try{W||(W=!0,await We()),(o=window.collectEvent)==null||o.call(window,t,e)}catch(h){console.error(h)}}function le(){return j({trackKey:V.VIEW,trackParams:{artifact_uid:A(),agent_id:"agent_miaoda",url:window.location.href}})}function pe(){if(typeof crypto!="undefined"&&crypto.getRandomValues){let e=new Uint8Array(8);return crypto.getRandomValues(e),Array.from(e).map(o=>o.toString(16).padStart(2,"0")).join("")}let t="";for(let e=0;e<16;e++)t+=Math.floor(Math.random()*16).toString(16);return t}var me="x_sdk_device_id";function Ve(){try{let t=localStorage.getItem(me);return t||(t=pe(),localStorage.setItem(me,t)),t}catch{return pe()}}function je(){let t=typeof navigator!="undefined"?navigator.userAgent:"";return t&&(/Android/i.test(t)&&/Mobile/i.test(t)||/iPhone|iPod/i.test(t)||/BlackBerry|IEMobile|Opera Mini/i.test(t))?"mobile":"desktop"}var ze="pageSessionID";function Je(){try{return new URLSearchParams(window.location.search).get(ze)||""}catch{return""}}function Xe(t={}){let e=t.pvId||Je();return{app_id:window.appId||"",tenant_id:window.tenantId||"",user_id:window.userId||"",did:Ve(),module:"app_web",app_env:"runtime",source_type:"user",device_type:je(),release_commit_id:window.__RELEASE_COMMIT_ID__||"",...e?{pv_id:e}:{}}}function he(t){let e=Math.round(t);if(!Number.isFinite(e))throw new RangeError(`toNanoString: \u975E\u6CD5\u65F6\u95F4\u6233 ${t}`);return typeof BigInt!="function"?e===0?"0":`${e}000000`:String(BigInt(e)*BigInt(1e6))}var Ke="1.0.2";function qe(t,e){let o=Xe(e),h=he(Date.now());return{metricsData:{resource:{attributes:{sdk_version:Ke,sdk_lang:"javascript",sdk_type:"client-frontend"}},metrics:[{name:"apaas_internal_metrics_pv_uv",description:"Count of page views",unit:"",scopeName:"apaas_internal_metrics_pv_uv",sum:{aggregationTemporality:1,isMonotonic:!0,dataPoints:t.map(l=>({attributes:{...o,url:l.url,path:l.path,referrer:l.referrer},startTimeUnixNano:he(l.timestampMs),timeUnixNano:h,asDouble:1}))}}]}}}function Ge(t,e,o={},h){if(e.length===0)return;let l;try{l=JSON.stringify(qe(e,h))}catch{return}try{fetch(t,{method:"POST",headers:{"Content-Type":"application/json","X-Suda-Csrf-Token":window.csrfToken||"",...o},body:l,keepalive:!0}).catch(()=>{})}catch{}}var z="__APAAS_PV_TRACKER_STARTED__";function Qe(){try{let t=window;return t[z]?!1:(t[z]=!0,!0)}catch{return!0}}function ge(){try{window[z]=!1}catch{}}var Ze=class ve{constructor(){this.started=!1,this.disposers=[],this.holdsPvReporting=!1,this.buffer=[]}static get instance(){return this._instance||(this._instance=new ve),this._instance}start(e){var o;if(!this.started&&Qe()){this.holdsPvReporting=!0,this.config=e,this.started=!0;try{this.listenRouteChanges(),this.registerLifecycleListeners();let h=(o=e.flushIntervalMs)!=null?o:1e4;this.flushTimer=setInterval(()=>this.flush(),h)}catch(h){throw this.started=!1,this.flushTimer&&(clearInterval(this.flushTimer),this.flushTimer=void 0),this.holdsPvReporting=!1,ge(),h}}}shutdown(){this.flush(),this.flushTimer&&(clearInterval(this.flushTimer),this.flushTimer=void 0),this.firstFlushTimer&&(clearTimeout(this.firstFlushTimer),this.firstFlushTimer=void 0),this.started=!1;for(let e of this.disposers.splice(0))try{e()}catch{}this.holdsPvReporting&&(this.holdsPvReporting=!1,ge())}pageKey(){let{origin:e,pathname:o,search:h}=window.location;return`${e}${o}${h}`}scheduleFirstFlush(){var e;let o=(e=this.config)==null?void 0:e.firstFlushDelayMs;o==null||this.firstFlushTimer||(this.firstFlushTimer=setTimeout(()=>this.flush(),o))}recordPv(){let e=this.pageKey();this.lastKey!==e&&(this.lastKey=e,this.buffer.push({url:window.location.href,path:window.location.pathname,referrer:document.referrer,timestampMs:Date.now()}),this.scheduleFirstFlush())}flush(){if(!this.config||this.buffer.length===0)return;let e=this.buffer.splice(0);Ge(this.config.collectorUrl,e,this.config.headers,{pvId:this.config.pvId})}listenRouteChanges(){this.recordPv();let e=()=>this.recordPv();window.addEventListener("popstate",e),this.disposers.push(()=>window.removeEventListener("popstate",e)),this.patchHistory("pushState"),this.patchHistory("replaceState")}patchHistory(e){let o=history[e],h=()=>this.recordPv();history[e]=function(...l){let p=o.apply(this,l);return h(),p},this.disposers.push(()=>{history[e]=o})}registerLifecycleListeners(){let e=()=>{document.visibilityState==="hidden"&&this.flush()};document.addEventListener("visibilitychange",e),this.disposers.push(()=>document.removeEventListener("visibilitychange",e));let o=()=>this.flush();window.addEventListener("pagehide",o),this.disposers.push(()=>window.removeEventListener("pagehide",o))}},we=Ze.instance;function ye(){var o;let t=(o=A())!=null?o:"",e=$()?`/app/${t}/__runtime__/api/v1/observability/metrics/collect`:`/spark/app/${t}/runtime/api/v1/observability/metrics/collect`;we.start({collectorUrl:e})}var Ye=/\bLark\//i;function _e(){var e,o,h,l;let t=window;return typeof((h=(o=(e=t.webkit)==null?void 0:e.messageHandlers)==null?void 0:o.invokeNative)==null?void 0:h.postMessage)=="function"||typeof((l=t.Lark_Bridge)==null?void 0:l.invokeNative)=="function"?!0:Ye.test(navigator.userAgent)}function be({messageIds:t,token:e,docType:o=113}){var g,v;if(t.length===0||!e)return!1;let h={apiName:"markMiaodaFeedMessagesRead",data:{__v2__:!0,messageIds:t.map(String),token:e,docType:o}},l=window,p=(v=(g=l.webkit)==null?void 0:g.messageHandlers)==null?void 0:v.invokeNative;if(p!=null&&p.postMessage)return p.postMessage(h),!0;let f=l.Lark_Bridge;return f!=null&&f.invokeNative?(f.invokeNative(JSON.stringify(h)),!0):!1}var et=113,tt="/app/",nt="/__runtime__/api/v1/devops/read_lark_messages";function rt(t){if(!t||typeof t!="object")return[];let{data:e}=t;return Array.isArray(e)?e.map(String):e&&Array.isArray(e.message_ids)?e.message_ids.map(String):[]}var Ie=!1;async function ot(t){var h;let e=await fetch(`${tt}${t}${nt}`,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-Suda-Csrf-Token":(h=U())!=null?h:""}});if(!e.ok)return[];let o=await e.json();return rt(o)}async function Se(){if(Ie||!_e())return;Ie=!0;let t=A();if(t)try{let e=await ot(t);if(!e.length)return;be({messageIds:e,token:t,docType:et})}catch{}}function Ee(){let t="inspector-id";document.addEventListener("DOMContentLoaded",()=>{let e=window.Babel;if(!e||!e.registerPlugin)return;let o=null,h=()=>{let p={},f=0;return document.querySelectorAll('script[type="text/babel"],script[type="text/jsx"]').forEach(g=>{let v=g.getAttribute("src");if(v){let L=v.split("?")[0],w=L.split("/").pop()||L;p[w]=w in p?"":L}else{f++;let L=f===1?"Inline Babel script":`Inline Babel script (${f})`;p[L]=g.getAttribute("data-filename")||`inline-${f-1}`}}),p};e.availablePlugins&&delete e.availablePlugins[t],e.registerPlugin(t,({types:p})=>({visitor:{JSXOpeningElement(f,g){let v=f.node;if(v.name&&v.name.type==="JSXMemberExpression")return;for(let y=0;y<v.attributes.length;y++){let P=v.attributes[y];if(P.type==="JSXAttribute"&&P.name&&P.name.name==="data-inspector-id")return}let L=g.file&&g.file.opts&&g.file.opts.filename||"?";o===null&&(o=h());let w=L.split("?")[0],C=w.split("/").pop()||w,T=o[L]||o[C]||w.replace(/^\/?[a-z][a-z0-9+.-]*:\/{1,2}[^/]+/i,"").replace(/^\/+/,"")||L,_=v.loc&&v.loc.start,R=_?_.line:0,i=_?_.column+1:0,u=v.name&&v.name.type==="JSXIdentifier"?v.name.name:T,b=`jsx:${T}:${u}:${R}:${i}`;v.attributes.push(p.jsxAttribute(p.jsxIdentifier("data-inspector-id"),p.stringLiteral(b)))}}}));let l="";try{let p=document.getElementById("__srcmap");if(p&&p.textContent){let f=JSON.parse(p.textContent),g=f==null?void 0:f.file;typeof g=="string"&&(l=g)}}catch{}document.querySelectorAll('script[type="text/babel"],script[type="text/jsx"]').forEach((p,f)=>{let g=p.getAttribute("data-plugins")||"";if(g.indexOf(t)<0&&p.setAttribute("data-plugins",g?`${g},${t}`:t),!p.hasAttribute("data-filename")){let v=l?`${l}#inline-${f}`:`inline-${f}`;p.setAttribute("data-filename",p.getAttribute("src")||v)}})})}var O={};G(O,{destroy:()=>ut,init:()=>X,version:()=>dt});var it=new Set(["https://comment.feishuapp.cn","https://comment.aiforce.cloud","https://comment.doubaoapps.com","https://comment.feishu.link","https://comment.feishuapp.com","https://comment.doubaowork.link","https://comment.doubao.link"]);function H(t,e){try{let o=new URL(t.src,document.URL);return!t.isConnected||t.hasAttribute("srcdoc")||!(e?o.origin===e:it.has(o.origin))||o.username||o.password?void 0:o}catch{return}}function x(){try{let t=window.__miaodaCommentIframeOrigin__;if(!t)return;let e=new URL(t);return e.protocol==="https:"&&!e.username&&!e.password&&e.origin===t?t:void 0}catch{return}}var ke="ccm-comment-bootstrap",st=x();function Ce(){return(t,e,o)=>{let h=H(t,st);return h?new Promise((l,p)=>{var C;let f=()=>{clearTimeout(w),window.removeEventListener("message",L),o.removeEventListener("abort",v)},g=T=>{f(),p(T)},v=()=>g(new Error("Comment session destroyed")),L=T=>{let _=T.data;if(T.source!==t.contentWindow||T.origin!==h.origin||(_==null?void 0:_.channel)!==ke||_.version!==1||_.type!=="waiting"||_.bootstrapSource===void 0)return;if(typeof _.bootstrapSource!="string"||!_.bootstrapSource.length||_.bootstrapSource.length>65536||typeof _.bootstrapVersion!="string"||!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:\.[a-zA-Z0-9]+)*)?$/.test(_.bootstrapVersion)||_.bootstrapVersion.length>64||typeof _.buildId!="string"||!_.buildId.length||_.buildId.length>128){g(new Error("Invalid comment bootstrap payload"));return}f();let R=window,i=R.CCMCommentBootstrap,u=document.createElement("script");e&&(u.nonce=e),u.textContent=_.bootstrapSource;try{R.CCMCommentBootstrap=void 0,document.head.appendChild(u);let b=R.CCMCommentBootstrap;if(!b||typeof b.init!="function"||b.version!==_.bootstrapVersion||b.buildId!==_.buildId)throw new Error("Comment bootstrap blocked or version/buildId mismatch");l(b)}catch(b){R.CCMCommentBootstrap=i,p(b)}finally{u.remove()}},w=setTimeout(()=>g(new Error("Comment bootstrap announcement timed out")),15e3);if(window.addEventListener("message",L),o.addEventListener("abort",v,{once:!0}),o.aborted){v();return}(C=t.contentWindow)==null||C.postMessage({channel:ke,version:1,type:"request-bootstrap"},h.origin)}):Promise.reject(new Error("Untrusted comment iframe"))}}function Pe(t){let e;function o(){e==null||e.session.destroy()}function h(l){let{iframe:p}=l;if(!(p instanceof HTMLIFrameElement))throw new Error("A comment iframe is required");if((e==null?void 0:e.iframe)===p)return e.session;o();let f=new AbortController,g,v=new Promise((C,T)=>{let _=()=>{i(),C()},R=()=>{i(),T(new Error("Comment session destroyed"))},i=()=>{document.removeEventListener("DOMContentLoaded",_),f.signal.removeEventListener("abort",R)};f.signal.addEventListener("abort",R,{once:!0}),document.readyState==="loading"?document.addEventListener("DOMContentLoaded",_,{once:!0}):_()}).then(async()=>{if(f.signal.aborted)throw new Error("Comment session destroyed");let C=await t(l,f.signal);if(g=C,f.signal.aborted)throw C.destroy(),new Error("Comment session destroyed");return C.ready}),L=C=>{C.persisted||w.destroy()},w={ready:v,destroy(){f.abort(),g==null||g.destroy(),window.removeEventListener("pagehide",L),(e==null?void 0:e.session)===w&&(e=void 0)}};return e={iframe:p,session:w},window.addEventListener("pagehide",L),v.catch(()=>w.destroy()),w}return{init:h,destroy:o}}var at=document.currentScript instanceof HTMLScriptElement?document.currentScript.nonce:void 0,Te="__miaodaCommentRuntime__",Re=window,ct=Ce(),Le,J=(Le=Re[Te])!=null?Le:Pe(async(t,e)=>{let o=await ct(t.iframe,t.nonce,e);if(e.aborted)throw new Error("Comment session destroyed");return o.init(t)});Re[Te]=J;var dt="alpha.20261125112151";function X({iframe:t,nonce:e=at}){return J.init({iframe:t,nonce:e})}var ut=J.destroy;function Ae(){let t=()=>{let e=document.getElementById("miaoda-html-comment");if(e instanceof HTMLIFrameElement)try{X({iframe:e}).ready.catch(o=>{console.warn("[MiaodaComments] initialization failed",o)})}catch(o){console.warn("[MiaodaComments] initialization failed",o)}};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",t,{once:!0}):t()}var ft=/^[MmLlHhVvCcSsQqTtAaZz0-9.,\- ]+$/,lt=/^app_[a-zA-Z0-9]+$/;function Me(t){return typeof t=="string"&&lt.test(t)?t:""}function pt(t,e){try{let o=new URL(String(t)),h=e?"https://accounts.doubao.com":"https://open.feishu.cn",l=e?"/authorize":"/open-apis/authen/v1/authorize";return o.protocol==="https:"&&!o.username&&!o.password&&o.origin===h&&o.pathname===l?o.href:""}catch{return""}}function mt(t){if(!t||typeof t!="object")return!1;let e=t;return[e.top,e.right,e.bottom,e.left].every(o=>typeof o=="number"&&Number.isFinite(o)&&o>=0)}function ht(t,e={}){var m,r,I,k;let o=H(t,e.trustedOrigin);if(!o)return()=>{};let h=(m=e.location)!=null?m:window.location,l=(r=e.fetch)!=null?r:window.fetch.bind(window),p=(I=e.navigate)!=null?I:(S=>window.location.assign(S)),f=Me((k=e.appId)!=null?k:window.appId),g=document.documentElement,v=g.style.getPropertyValue("overflow"),L=g.style.getPropertyPriority("overflow"),w=!1,C=!1,T=!1,_=!1,R=()=>{var S;(S=t.contentWindow)==null||S.postMessage({type:"ccm-share-init",pageUrl:h.href},o.origin)},i=S=>{S&&!w?(w=!0,g.style.setProperty("overflow","hidden")):!S&&w&&(w=!1,v?g.style.setProperty("overflow",v,L):g.style.removeProperty("overflow"))},u=async()=>{var s;if(C||!f)return;let S=h.hostname.toLowerCase(),E=S.endsWith(".doubao.link"),c=S.endsWith(".feishu.link");if(!(!E&&!c)){C=!0;try{let d=E?`${o.origin}/iframe/login?app_id=${encodeURIComponent(f)}&redirect_uri=${encodeURIComponent(h.href)}`:`/app/${encodeURIComponent(f)}/__runtime__/api/v1/account/login/url?acceptedPolicy=true&redirectURI=${encodeURIComponent(h.href)}`,a=await l(d,{credentials:"include",cache:"no-store"});if(!a.ok)throw new Error("LOGIN_URL_REQUEST_FAILED");let K=await a.json(),q=pt(K.status_code==="0"?(s=K.data)==null?void 0:s.loginURL:void 0,E);if(!q)throw new Error("INVALID_LOGIN_URL");p(q)}catch{C=!1}}},b=()=>{T||!f||(T=!0,p(`/app/${encodeURIComponent(f)}/runtime/page/logout?redirect=${encodeURIComponent(h.href)}`))},y=S=>{if(S.source!==t.contentWindow||S.origin!==o.origin)return;let E=S.data||{};if(E.version===1&&E.type==="ccm-share-login"){u();return}if(E.version===1&&E.type==="ccm-share-logout"){b();return}if(E.type==="ccm-share-ready"){R();return}if(E.type==="ccm-share-clip"){if(E.mode==="none")t.style.clipPath="none";else if(E.mode==="inset"&&mt(E.rect)){let{top:c,right:s,bottom:d,left:a}=E.rect;t.style.clipPath=`inset(${c}px ${s}px ${d}px ${a}px)`}else E.mode==="path"&&typeof E.path=="string"&&ft.test(E.path)&&(t.style.clipPath=`path("${E.path}")`);return}E.type==="ccm-share-scroll-lock"&&typeof E.locked=="boolean"&&i(E.locked)},P=()=>{_||(_=!0,t.removeEventListener("load",R),window.removeEventListener("message",y),window.removeEventListener("pagehide",n),i(!1))},n=S=>{S.persisted||P()};return t.addEventListener("load",R),window.addEventListener("message",y),window.addEventListener("pagehide",n),R(),P}function Be(t={}){let e=Me(window.appId),o=x();if(!e||!o)return()=>{};let h=!1,l=()=>{},p=()=>{if(h)return;let f=document.getElementById("miaoda-html-comment");f instanceof HTMLIFrameElement&&(l=ht(f,{...t,appId:e,trustedOrigin:o}))};return document.readyState==="loading"?document.addEventListener("DOMContentLoaded",p,{once:!0}):p(),()=>{h=!0,document.removeEventListener("DOMContentLoaded",p),l()}}var gt="alpha.20261125112151",vt="@lark-apaas/miaoda-coding-sdk";Ee();Be();se()&&(le(),ye());Se();Ae();return De(wt);})();
+</script><meta property="og:title" content="PMP书籍总结可视化"><meta property="og:image" content="https://lf3-static.bytednsdoc.com/obj/eden-cn/ylcylz_fsph_ryhs/ljhwZthlaukjlkulzlp/feisuda/avatar/2.svg"><link rel="icon" href="https://lf3-static.bytednsdoc.com/obj/eden-cn/ylcylz_fsph_ryhs/ljhwZthlaukjlkulzlp/feisuda/avatar/2.svg"><script type="application/json" id="__srcmap">{"gen":"113212d1","file":"index.html","entries":[]}</script>
+<meta charset="UTF-8" data-inspector-id="html:113212d1:2">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" data-inspector-id="html:113212d1:3">
+<title>《汪博士解读PMP考试（第6版）》全书总结</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" data-inspector-id="html:113212d1:4">
+<style>
+  :root{
+    --navy:#16324f;
+    --navy-2:#1f4e79;
+    --teal:#2e9b8f;
+    --teal-soft:#e6f4f2;
+    --gold:#c9a24b;
+    --ink:#24313d;
+    --muted:#62727f;
+    --line:#e3e9ee;
+    --bg:#f4f7f9;
+    --card:#ffffff;
+    --shadow:0 6px 24px rgba(22,50,79,.08);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.7;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px;}
+
+  /* ===== Hero ===== */
+  .hero{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 55%,#2c6e8f 100%);
+    color:#fff;padding:64px 0 52px;position:relative;overflow:hidden;
+  }
+  .hero::after{
+    content:"";position:absolute;right:-120px;top:-120px;width:380px;height:380px;
+    border-radius:50%;background:rgba(46,155,143,.18);
+  }
+  .hero::before{
+    content:"";position:absolute;left:-80px;bottom:-140px;width:300px;height:300px;
+    border-radius:50%;background:rgba(201,162,75,.12);
+  }
+  .hero-inner{position:relative;z-index:1;}
+  .hero .eyebrow{
+    display:inline-block;font-size:13px;letter-spacing:.22em;color:#bcd9e6;
+    border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:4px 14px;margin-bottom:20px;
+  }
+  .hero h1{font-size:34px;font-weight:900;letter-spacing:.02em;margin-bottom:14px;}
+  .hero .sub{font-size:16px;color:#d6e6ee;max-width:760px;}
+  .meta-row{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px;}
+  .meta-chip{
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);
+    border-radius:10px;padding:12px 18px;min-width:150px;
+  }
+  .meta-chip .k{font-size:12px;color:#9fc4d6;letter-spacing:.1em;}
+  .meta-chip .v{font-size:15px;font-weight:500;margin-top:2px;}
+
+  /* ===== Section ===== */
+  section{padding:48px 0 8px;}
+  .sec-head{display:flex;align-items:center;gap:14px;margin-bottom:26px;}
+  .sec-num{
+    flex:none;width:42px;height:42px;border-radius:12px;
+    background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-weight:900;font-size:18px;
+  }
+  .sec-head h2{font-size:24px;font-weight:700;color:var(--navy);}
+  .sec-head p{color:var(--muted);font-size:14px;margin-top:2px;}
+
+  /* 意义条 */
+  .meaning{
+    background:var(--card);border-left:4px solid var(--teal);border-radius:14px;
+    box-shadow:var(--shadow);padding:24px 28px;font-size:15.5px;color:var(--ink);
+  }
+  .meaning strong{color:var(--navy-2);}
+
+  /* 三大板块 */
+  .blocks{display:grid;grid-template-columns:1fr;gap:26px;}
+  .panel{
+    background:var(--card);border-radius:16px;box-shadow:var(--shadow);
+    padding:28px;overflow:hidden;
+  }
+  .panel-title{
+    display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:var(--navy);
+    margin-bottom:6px;
+  }
+  .panel-title .tag{
+    font-size:12px;font-weight:500;color:var(--teal);background:var(--teal-soft);
+    border-radius:8px;padding:2px 10px;
+  }
+  .panel-desc{color:var(--muted);font-size:14px;margin-bottom:20px;}
+
+  /* 根基：过程组 + 要点 */
+  .root-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;}
+  .root-item{background:#f8fafb;border:1px solid var(--line);border-radius:12px;padding:18px;}
+  .root-item h4{font-size:15px;color:var(--navy-2);margin-bottom:8px;}
+  .root-item p{font-size:13.5px;color:var(--muted);}
+  .process-flow{
+    display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 4px;
+  }
+  .proc{
+    background:var(--navy-2);color:#fff;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:500;
+  }
+  .proc-arrow{color:var(--teal);font-weight:700;}
+  .proc-note{font-size:13px;color:var(--muted);margin-top:10px;}
+
+  /* 十大知识领域 */
+  .k-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px;}
+  .k-card{
+    border:1px solid var(--line);border-radius:14px;padding:20px;
+    transition:transform .2s,box-shadow .2s,border-color .2s;background:#fff;
+  }
+  .k-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--teal);}
+  .k-card .idx{
+    width:30px;height:30px;border-radius:9px;background:var(--teal-soft);color:var(--teal);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;margin-bottom:12px;
+  }
+  .k-card h4{font-size:16px;color:var(--navy);margin-bottom:8px;}
+  .k-card p{font-size:13px;color:var(--muted);}
+  .k-card .hl{color:var(--navy-2);font-weight:500;}
+
+  /* 方法论延伸 */
+  .extend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;}
+  .extend-item{background:#f8fafb;border:1px solid var(--line);border-radius:12px;padding:20px;}
+  .extend-item .ch{font-size:13px;color:var(--gold);font-weight:700;letter-spacing:.05em;margin-bottom:6px;}
+  .extend-item h4{font-size:16px;color:var(--navy-2);margin-bottom:8px;}
+  .extend-item p{font-size:13.5px;color:var(--muted);}
+  .extend-item ul{margin:8px 0 0 18px;font-size:13px;color:var(--muted);}
+  .extend-item li{margin-bottom:4px;}
+
+  /* 评价 */
+  .eval-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;}
+  .eval-card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:26px;}
+  .eval-card h4{font-size:16px;color:var(--navy);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+  .eval-card h4 .dot{width:10px;height:10px;border-radius:50%;background:var(--teal);}
+  .eval-card li{font-size:14px;color:var(--ink);margin-bottom:10px;list-style:none;}
+  .eval-card li::before{content:"▪";color:var(--teal);margin-right:8px;}
+  .path{
+    margin-top:20px;background:var(--navy);color:#fff;border-radius:16px;padding:26px 28px;
+  }
+  .path h4{font-size:16px;margin-bottom:16px;color:#fff;}
+  .path-steps{display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+  .step{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 16px;font-size:14px;}
+  .step-arrow{color:var(--gold);font-weight:700;}
+
+  footer{padding:36px 0 48px;text-align:center;color:var(--muted);font-size:13px;}
+
+  /* 入场动画 */
+  .reveal{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s ease;}
+  .reveal.show{opacity:1;transform:none;}
+
+  @media (max-width:640px){
+    .hero h1{font-size:25px;}
+    .sec-head h2{font-size:20px;}
+  }
+</style>
+</head>
+<body data-inspector-id="html:113212d1:5">
+
+<!-- ===== Hero ===== -->
+<header class="hero" data-inspector-id="html:113212d1:6">
+  <div class="wrap hero-inner" data-inspector-id="html:113212d1:7">
+    <span class="eyebrow" data-inspector-id="html:113212d1:8">PMP® 备考 · 全书知识图谱</span>
+    <h1 data-inspector-id="html:113212d1:9">《汪博士解读PMP考试（第6版）》全书总结</h1>
+    <p class="sub" data-inspector-id="html:113212d1:10">《PMBOK®指南》（第6版）配套辅导读本，参照 2019 年版《PMP®考试大纲》编写；把抽象、散化的规范转化为可理解、可应用、可应试的知识体系。</p>
+    <div class="meta-row" data-inspector-id="html:113212d1:11">
+      <div class="meta-chip" data-inspector-id="html:113212d1:12"><div class="k" data-inspector-id="html:113212d1:13">作者</div><div class="v" data-inspector-id="html:113212d1:14">汪小金</div></div>
+      <div class="meta-chip" data-inspector-id="html:113212d1:15"><div class="k" data-inspector-id="html:113212d1:16">出版</div><div class="v" data-inspector-id="html:113212d1:17">电子工业出版社</div></div>
+      <div class="meta-chip" data-inspector-id="html:113212d1:18"><div class="k" data-inspector-id="html:113212d1:19">主线</div><div class="v" data-inspector-id="html:113212d1:20">十大知识领域 · 五大过程组</div></div>
+      <div class="meta-chip" data-inspector-id="html:113212d1:21"><div class="k" data-inspector-id="html:113212d1:22">方法</div><div class="v" data-inspector-id="html:113212d1:23">预测型 + 敏捷型</div></div>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 一、核心意义 ===== -->
+<section data-inspector-id="html:113212d1:24">
+  <div class="wrap" data-inspector-id="html:113212d1:25">
+    <div class="sec-head reveal" data-inspector-id="html:113212d1:26">
+      <div class="sec-num" data-inspector-id="html:113212d1:27">一</div>
+      <div data-inspector-id="html:113212d1:28"><h2 data-inspector-id="html:113212d1:29">基本信息与核心意义</h2><p data-inspector-id="html:113212d1:30">定位 · 结构 · 价值</p></div>
+    </div>
+    <div class="meaning reveal" data-inspector-id="html:113212d1:31">
+      全书围绕<strong data-inspector-id="html:113212d1:32">项目管理十大知识领域与五大过程组</strong>展开：先交代项目管理知识体系、项目运行环境与项目经理，再逐一解析整合、范围、进度、成本、质量、资源、沟通、风险、采购、相关方十大领域，随后以「五大过程组工作要点」「敏捷型项目管理方法」「PMP®考试的难点与易点」三章收束，并附练习题答案、新兴趋势与各类输入文件附录。其核心意义在于：把指南中相对抽象、散化的规定，转化为<strong data-inspector-id="html:113212d1:33">可理解、可应用、可应试</strong>的知识体系，兼顾预测型与敏捷型两条主线，服务备考与实践双重需要。
+    </div>
+  </div>
+</section>
+
+<!-- ===== 二、核心要素 ===== -->
+<section data-inspector-id="html:113212d1:34">
+  <div class="wrap" data-inspector-id="html:113212d1:35">
+    <div class="sec-head reveal" data-inspector-id="html:113212d1:36">
+      <div class="sec-num" data-inspector-id="html:113212d1:37">二</div>
+      <div data-inspector-id="html:113212d1:38"><h2 data-inspector-id="html:113212d1:39">核心要素分点拆解</h2><p data-inspector-id="html:113212d1:40">体系根基 · 十大领域 · 方法论延伸</p></div>
+    </div>
+
+    <div class="blocks" data-inspector-id="html:113212d1:41">
+
+      <!-- 板块1：体系根基 -->
+      <div class="panel reveal" data-inspector-id="html:113212d1:42">
+        <div class="panel-title" data-inspector-id="html:113212d1:43">体系根基 <span class="tag" data-inspector-id="html:113212d1:44">第 1—3 章</span></div>
+        <p class="panel-desc" data-inspector-id="html:113212d1:45">项目管理是以整合为主、分工为辅的管理；过程普遍交叠循环，不能用纯直线型思维理解。</p>
+
+        <div class="root-grid" data-inspector-id="html:113212d1:46">
+          <div class="root-item" data-inspector-id="html:113212d1:47">
+            <h4 data-inspector-id="html:113212d1:48">项目特点</h4>
+            <p data-inspector-id="html:113212d1:49">独特性、临时性、渐进明细性（渐进明证性）。</p>
+          </div>
+          <div class="root-item" data-inspector-id="html:113212d1:50">
+            <h4 data-inspector-id="html:113212d1:51">项目环境</h4>
+            <p data-inspector-id="html:113212d1:52">执行组织、事业环境因素（EEF）、组织过程资产（OPA）、合规要求与生命周期。</p>
+          </div>
+          <div class="root-item" data-inspector-id="html:113212d1:53">
+            <h4 data-inspector-id="html:113212d1:54">过程连接</h4>
+            <p data-inspector-id="html:113212d1:55">各过程通过输入、输出、工具与技术相互连接，存在交叠与循环关系。</p>
+          </div>
+          <div class="root-item" data-inspector-id="html:113212d1:56">
+            <h4 data-inspector-id="html:113212d1:57">数据层级</h4>
+            <p data-inspector-id="html:113212d1:58">数据 → 信息 → 报告，是全书方法论的「接口」。</p>
+          </div>
+        </div>
+
+        <div class="process-flow" data-inspector-id="html:113212d1:59">
+          <span class="proc" data-inspector-id="html:113212d1:60">启动</span><span class="proc-arrow" data-inspector-id="html:113212d1:61">→</span>
+          <span class="proc" data-inspector-id="html:113212d1:62">规划</span><span class="proc-arrow" data-inspector-id="html:113212d1:63">→</span>
+          <span class="proc" data-inspector-id="html:113212d1:64">执行</span><span class="proc-arrow" data-inspector-id="html:113212d1:65">→</span>
+          <span class="proc" data-inspector-id="html:113212d1:66">监控</span><span class="proc-arrow" data-inspector-id="html:113212d1:67">→</span>
+          <span class="proc" data-inspector-id="html:113212d1:68">收尾</span>
+        </div>
+        <p class="proc-note" data-inspector-id="html:113212d1:69">五大过程组：启动、规划、执行、监控、收尾（交叠、循环，而非单向直线）。</p>
+      </div>
+
+      <!-- 板块2：十大知识领域 -->
+      <div class="panel reveal" data-inspector-id="html:113212d1:70">
+        <div class="panel-title" data-inspector-id="html:113212d1:71">十大知识领域 <span class="tag" data-inspector-id="html:113212d1:72">第 4—13 章</span></div>
+        <p class="panel-desc" data-inspector-id="html:113212d1:73">整合是指导思想与归宿，各领域围绕范围、目标、资源、相关方协同推进。</p>
+        <div class="k-grid" data-inspector-id="html:113212d1:74">
+          <div class="k-card" data-inspector-id="html:113212d1:75">
+            <div class="idx" data-inspector-id="html:113212d1:76">01</div>
+            <h4 data-inspector-id="html:113212d1:77">整合管理</h4>
+            <p data-inspector-id="html:113212d1:78">项目经理作为<span class="hl" data-inspector-id="html:113212d1:79">整合者</span>：通过沟通协调、通过协调整合，在相互竞争的目标间寻找最佳平衡点。</p>
+          </div>
+          <div class="k-card" data-inspector-id="html:113212d1:80">
+            <div class="idx" data-inspector-id="html:113212d1:81">02</div>
+            <h4 data-inspector-id="html:113212d1:82">范围管理</h4>
+            <p data-inspector-id="html:113212d1:83">「做且只做」范围内的工作；WBS 遵循 <span class="hl" data-inspector-id="html:113212d1:84">100% 规则</span>，PMI 明确反对镀金。</p>
+          </div>
+          <div class="k-card" data-inspector-id="html:113212d1:85">
+            <div class="idx" data-inspector-id="html:113212d1:86">03</div>
+            <h4 data-inspector-id="html:113212d1:87">进度管理</h4>
+            <p data-inspector-id="html:113212d1:88">网络图、关键路径、资源优化与<span class="hl" data-inspector-id="html:113212d1:89">进度压缩</span>为核心要点。</p>
+          </div>
+          <div class="k-card" data-inspector-id="html:113212d1:90">
+            <div class="idx" data-inspector-id="html:113212d1:91">04</div>
+            <h4 data-inspector-id="html:113212d1:92">成本管理</h4>
+            <p data-inspector-id="html:113212d1:93">挣值管理（EVM）：围绕 PV、EV、AC 及偏差、指数、预测指标展开；辨析<span class="hl" data-inspector-id="html:113212d1:94">应急储备与管理储备</span>。</p>
+          </div>
+          <div class="k-card" data-inspector-id="html:113212d1:95">
+            <div class="idx" data-inspector-id="html:113212d1:96">05</div>
+            <h4 data-inspector-id="html:113212d1:97">质量管理</h4>
+            <p data-inspector-id="html:113212d1:98">质量是规划和设计出来的，<span class="hl" data-inspector-id="html:113212d1:99">预防胜于检查</span>；须严格区分确认范围与控制质量。</p>
+          </div>
+          <div class="k-card" data-inspector-id="html:113212d1:100">
+            <div class="idx" data-inspector-id="html:113212d1:101">06</div>
+            <h4 data-inspector-id="html:113212d1:102">资源管理</h4>
+            <p data-inspector-id="html:113212d1:103">领导与管理并重；团队建设融入日常工作；冲突数量与性质适当则有益。</p>
+          </div>
+          <div class="k-card" data-inspector-id="html:113212d1:104">
+            <div class="idx" data-inspector-id="html:113212d1:105">07</div>
+            <h4 data-inspector-id="html:113212d1:106">沟通管理</h4>
+            <p data-inspector-id="html:113212d1:107">沟通效果取决于对方<span class="hl" data-inspector-id="html:113212d1:108">「接收和理解了什么」</span>，而非发出了什么。</p>
+          </div>
+          <div class="k-card" data-inspector-id="html:113212d1:109">
+            <div class="idx" data-inspector-id="html:113212d1:110">08</div>
+            <h4 data-inspector-id="html:113212d1:111">风险管理</h4>
+            <p data-inspector-id="html:113212d1:112">区分整体项目风险与单个项目风险；<span class="hl" data-inspector-id="html:113212d1:113">机会与威胁并存</span>。</p>
+          </div>
+          <div class="k-card" data-inspector-id="html:113212d1:114">
+            <div class="idx" data-inspector-id="html:113212d1:115">09</div>
+            <h4 data-inspector-id="html:113212d1:116">采购管理</h4>
+            <p data-inspector-id="html:113212d1:117">总价、成本补偿、工料三类合同及其风险分担；<span class="hl" data-inspector-id="html:113212d1:118">合同是最正式的文件</span>。</p>
+          </div>
+          <div class="k-card" data-inspector-id="html:113212d1:119">
+            <div class="idx" data-inspector-id="html:113212d1:120">10</div>
+            <h4 data-inspector-id="html:113212d1:121">相关方管理</h4>
+            <p data-inspector-id="html:113212d1:122">尽早、全面识别相关方，并引导其合理参与项目。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 板块3：方法论延伸 -->
+      <div class="panel reveal" data-inspector-id="html:113212d1:123">
+        <div class="panel-title" data-inspector-id="html:113212d1:124">方法论总结与延伸 <span class="tag" data-inspector-id="html:113212d1:125">第 14—16 章及附录</span></div>
+        <p class="panel-desc" data-inspector-id="html:113212d1:126">按过程组梳理要点，系统对比开发方法，并提炼考试难点、易点与应试策略。</p>
+        <div class="extend-grid" data-inspector-id="html:113212d1:127">
+          <div class="extend-item" data-inspector-id="html:113212d1:128">
+            <div class="ch" data-inspector-id="html:113212d1:129">第 14 章</div>
+            <h4 data-inspector-id="html:113212d1:130">五大过程组工作要点</h4>
+            <p data-inspector-id="html:113212d1:131">按过程组梳理各组工作要点及其相互关系，形成贯穿全书的过程视角。</p>
+          </div>
+          <div class="extend-item" data-inspector-id="html:113212d1:132">
+            <div class="ch" data-inspector-id="html:113212d1:133">第 15 章</div>
+            <h4 data-inspector-id="html:113212d1:134">敏捷型项目管理方法</h4>
+            <ul data-inspector-id="html:113212d1:135">
+              <li data-inspector-id="html:113212d1:136">预测 / 迭代 / 增量 / 敏捷 / 混合型开发方法</li>
+              <li data-inspector-id="html:113212d1:137">敏捷生命周期、引导者 · 产品负责人 · 跨职能团队三种角色</li>
+              <li data-inspector-id="html:113212d1:138">三重制约、持续集成与持续交付</li>
+              <li data-inspector-id="html:113212d1:139">《敏捷宣言》四大价值观与十二条原则</li>
+              <li data-inspector-id="html:113212d1:140">敏捷采购：客户合作优先于合同谈判，多层次合同与增量采购</li>
+            </ul>
+          </div>
+          <div class="extend-item" data-inspector-id="html:113212d1:141">
+            <div class="ch" data-inspector-id="html:113212d1:142">第 16 章</div>
+            <h4 data-inspector-id="html:113212d1:143">考试难点与易点</h4>
+            <ul data-inspector-id="html:113212d1:144">
+              <li data-inspector-id="html:113212d1:145"><strong data-inspector-id="html:113212d1:146">难点：</strong>涉及面广；既考知识又考应用与情商；干扰信息多</li>
+              <li data-inspector-id="html:113212d1:147"><strong data-inspector-id="html:113212d1:148">易点：</strong>70% 以上知识点出自指南；计算题不难；时间充足</li>
+              <li data-inspector-id="html:113212d1:149"><strong data-inspector-id="html:113212d1:150">策略：</strong>确保容易的题目全部做对；大拇指规则、时间管理、选项排除法</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ===== 三、总体评价 ===== -->
+<section data-inspector-id="html:113212d1:151">
+  <div class="wrap" data-inspector-id="html:113212d1:152">
+    <div class="sec-head reveal" data-inspector-id="html:113212d1:153">
+      <div class="sec-num" data-inspector-id="html:113212d1:154">三</div>
+      <div data-inspector-id="html:113212d1:155"><h2 data-inspector-id="html:113212d1:156">总体评价</h2><p data-inspector-id="html:113212d1:157">定位 · 长处 · 适用人群 · 阅读路径</p></div>
+    </div>
+
+    <div class="eval-grid" data-inspector-id="html:113212d1:158">
+      <div class="eval-card reveal" data-inspector-id="html:113212d1:159">
+        <h4 data-inspector-id="html:113212d1:160"><span class="dot" data-inspector-id="html:113212d1:161"></span>定位：不是替代品，而是「翻译工具」与「备考地图」</h4>
+        <ul data-inspector-id="html:113212d1:162">
+          <li data-inspector-id="html:113212d1:163">面向 PMP® 考生高效复习、掌握新版考纲的实战读本</li>
+          <li data-inspector-id="html:113212d1:164">也是项目从业者回望整合、范围、挣值、敏捷等核心概念的案头参考</li>
+        </ul>
+      </div>
+      <div class="eval-card reveal" data-inspector-id="html:113212d1:165">
+        <h4 data-inspector-id="html:113212d1:166"><span class="dot" data-inspector-id="html:113212d1:167"></span>三大长处</h4>
+        <ul data-inspector-id="html:113212d1:168">
+          <li data-inspector-id="html:113212d1:169"><strong data-inspector-id="html:113212d1:170">知识关联讲透：</strong>产品范围与项目范围、确认范围与控制质量、风险偏好与风险承受力等易混辨析</li>
+          <li data-inspector-id="html:113212d1:171"><strong data-inspector-id="html:113212d1:172">五位一体落地：</strong>输入输出、工具技术、主要成果、例题解析、疑难问答，把规范变成可操作步骤</li>
+          <li data-inspector-id="html:113212d1:173"><strong data-inspector-id="html:113212d1:174">主线统一：</strong>以「整合」「不镀金」「沟通促成整合」「第一次把事情做对」织起零散考点</li>
+        </ul>
+      </div>
+      <div class="eval-card reveal" data-inspector-id="html:113212d1:175">
+        <h4 data-inspector-id="html:113212d1:176"><span class="dot" data-inspector-id="html:113212d1:177"></span>贯通全书的核心思想</h4>
+        <ul data-inspector-id="html:113212d1:178">
+          <li data-inspector-id="html:113212d1:179">整合为主、分工为辅</li>
+          <li data-inspector-id="html:113212d1:180">做且只做范围内的工作，拒绝镀金</li>
+          <li data-inspector-id="html:113212d1:181">沟通促成整合，协调达成平衡</li>
+          <li data-inspector-id="html:113212d1:182">预防胜于检查，第一次把事情做对</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="path reveal" data-inspector-id="html:113212d1:183">
+      <h4 data-inspector-id="html:113212d1:184">推荐阅读路径（本身是一套可迁移的学习方法论）</h4>
+      <div class="path-steps" data-inspector-id="html:113212d1:185">
+        <span class="step" data-inspector-id="html:113212d1:186">先建立整体框架</span><span class="step-arrow" data-inspector-id="html:113212d1:187">→</span>
+        <span class="step" data-inspector-id="html:113212d1:188">逐章深入理解</span><span class="step-arrow" data-inspector-id="html:113212d1:189">→</span>
+        <span class="step" data-inspector-id="html:113212d1:190">以过程组要点串联</span><span class="step-arrow" data-inspector-id="html:113212d1:191">→</span>
+        <span class="step" data-inspector-id="html:113212d1:192">用模拟题检验掌握程度</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap" data-inspector-id="html:113212d1:193">
+  《汪博士解读PMP考试（第6版）》· 全书知识总结可视化 · 配套 PMBOK® 指南第 6 版
+</footer>
+
+<script>
+  // 滚动入场动画
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){ e.target.classList.add('show'); io.unobserve(e.target); }
+    });
+  },{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+</body>
+</html>
